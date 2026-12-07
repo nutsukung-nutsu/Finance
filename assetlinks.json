@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.pages.nutsukung.twa",
+        "sha256_cert_fingerprints": ["67:EA:E4:70:F8:63:52:B8:E9:C7:01:23:02:4D:9E:6B:B8:0F:01:72:E3:27:62:7E:6F:32:E2:E4:77:9F:54:ED"]
+      }
+    }]
