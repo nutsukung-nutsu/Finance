@@ -1,7 +1,24 @@
 {
+  // Worker "finance": Web Push API ของระบบรายรับ-รายจ่าย
+  // เว็บหลักอยู่ที่ Cloudflare Pages (https://nutsukung.pages.dev) และเรียก Worker นี้ข้ามโดเมน (CORS)
   "name": "finance",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-06",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    // ให้ Worker ตอบเส้นทางเหล่านี้ก่อนไฟล์ static
+    "run_worker_first": ["/api/*", "/push-config.js"]
+  },
+  // ทุก 15 นาที: เฝ้าสถานะบริการ + เตือนรายจ่ายประจำ (เฉพาะ 08:00–20:59 น. เวลาไทย)
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": {
+    "SUPABASE_URL": "https://eurggewdjqgfpginntgz.supabase.co",
+    "VAPID_SUBJECT": "mailto:admin@example.com",
+    // เว็บที่อนุญาตให้เรียก /api/push/* ข้ามโดเมน (คั่นด้วยจุลภาค)
+    "ALLOWED_ORIGINS": "https://nutsukung.pages.dev"
+  },
+  // ความลับ (ตั้งไว้บน Cloudflare แล้ว ด้วย npx wrangler secret put <ชื่อ>):
+  //   SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
+  "observability": { "enabled": true }
 }

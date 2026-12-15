@@ -5,3 +5,5 @@ public/**
 supabase/**
 wrangler.jsonc
 .assetsignore
+src/**
+README-DEPLOY-PUSH.md
