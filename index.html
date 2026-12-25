@@ -1400,6 +1400,17 @@
         .ef-bubble { position:absolute; top:12px; left:16px; z-index:3; padding:5px 12px; border-radius:999px; background:#fff; color:var(--ef-ink); font-size:.78rem; font-weight:800; box-shadow:0 4px 10px rgba(0,0,0,.15); }
         .ef-bubble span { display:none; }
         .ef-savings.hidden { display:none; }
+        #savingsModal { position:fixed; inset:0; z-index:1000; display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 14px; background:rgba(8,20,40,.28); }
+        #savingsModal .sm-box { position:relative; width:100%; max-width:600px; margin:auto 0; }
+        #savingsModal .sm-box > div:last-child { background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); border:1.5px solid rgba(255,255,255,.75); height:auto; border-radius:24px; box-shadow:0 24px 60px -12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.8); }
+        #savingsModal .field-label { color:#0f2942; }
+        #savingsModal #inputDateThai { color:#334155; }
+        #savingsModal #inputDate, #savingsModal #inputNote { background:rgba(255,255,255,.6) !important; }
+        body:not(.theme-light) #savingsModal .sm-box > div:last-child { background:rgba(16,30,58,.62); border-color:rgba(255,255,255,.25); color:#e7edff; }
+        body:not(.theme-light) #savingsModal .field-label, body:not(.theme-light) #savingsModal #inputDateThai { color:#e7edff; }
+        #savingsModal h2 .ico-badge i { color:#fff; -webkit-text-fill-color:#fff; }
+        #savingsModal #addForm .is-savings .ef-bubble { white-space:nowrap; font-size:.72rem; padding-left:4px; padding-right:4px; }
+        #savingsModal .sm-close { position:absolute; top:12px; right:12px; z-index:5; width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#334155; font-size:1.2rem; display:flex; align-items:center; justify-content:center; }
         /* ฝาก/ถอน: กล่องขาวด้านซ้าย (ข้อความ + ยอด) ช่องกรอกจำนวนเงินด้านขวา */
         #addForm .ef-hero.is-savings { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); grid-template-rows:auto auto; align-content:center; align-items:stretch; column-gap:14px; row-gap:0; padding:14px; }
         #addForm .is-savings .ef-bubble { position:static; grid-column:1; grid-row:1; align-self:end; border-radius:18px 18px 0 0; box-shadow:none; padding:12px 10px 6px; text-align:center; font-size:.85rem; line-height:1.35; }
@@ -3503,9 +3514,46 @@
             const b = document.getElementById('nav-add'); if (b) b.setAttribute('aria-expanded', 'false');
         }
         function chooseAddKind(kind) {
-            closeAddMenu(); switchTab('add');
+            closeAddMenu();
+            if (kind === 'dep' || kind === 'wd') return openSavingsModal(kind);
+            closeSavingsModal(); switchTab('add');
             document.getElementById('inputKind').value = kind; handleKindChange();
         }
+        // ---------- ป๊อปอัพฝาก/ถอน: ย้ายการ์ดฟอร์มเดิมมาแสดงกลางจอ แล้วย้ายกลับเมื่อปิด ----------
+        let savingsModalState = null;
+        function openSavingsModal(kind) {
+            const amount = document.getElementById('inputAmount'), note = document.getElementById('inputNote');
+            if (!savingsModalState) {
+                const card = document.getElementById('addForm').parentElement;
+                const marker = document.createComment('addFormCard');
+                const overlay = document.createElement('div');
+                overlay.id = 'savingsModal';
+                overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'addFormTitle');
+                overlay.innerHTML = '<div class="sm-box"><button type="button" class="sm-close" aria-label="ปิด"><i class="fas fa-xmark"></i></button></div>';
+                overlay.addEventListener('click', function (e) { if (e.target === overlay) closeSavingsModal(); });
+                overlay.querySelector('.sm-close').addEventListener('click', closeSavingsModal);
+                savingsModalState = { card: card, marker: marker, overlay: overlay, kind: getEntryKind(), amount: amount.value, note: note.value };
+                card.replaceWith(marker);
+                overlay.querySelector('.sm-box').appendChild(card);
+                document.body.appendChild(overlay);
+                document.body.style.overflow = 'hidden';
+            }
+            amount.value = '';
+            document.getElementById('inputKind').value = kind; handleKindChange();
+        }
+        function closeSavingsModal() {
+            const m = savingsModalState;
+            if (!m) return;
+            savingsModalState = null;
+            m.marker.replaceWith(m.card);
+            m.overlay.remove();
+            document.body.style.overflow = '';
+            document.getElementById('inputKind').value = (m.kind === 'dep' || m.kind === 'wd') ? 'expense' : m.kind;
+            handleKindChange();
+            document.getElementById('inputAmount').value = m.amount;
+            document.getElementById('inputNote').value = m.note;
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.swal2-container')) closeSavingsModal(); });
         function toggleAddMenu(btn, ev) {
             if (ev) ev.stopPropagation();
             const wasOpen = !!document.getElementById('addMenu');
@@ -4714,8 +4762,8 @@
                 document.getElementById('inputDate').value = item.date;
                 updateInputDateThai();
                 Swal.fire({ title: 'บันทึกสำเร็จ!', text: item.category + ' ' + fmt(item.amount) + ' บาท', icon: 'success', timer: 1600, showConfirmButton: false });
+                closeSavingsModal();
                 await loadServerData();
-                handleKindChange();
             } catch (error) { Swal.fire('บันทึกไม่สำเร็จ', error.message || 'กรุณาตรวจสอบการเชื่อมต่อ Supabase', 'error'); }
             finally { savingsSaving = false; }
         }
