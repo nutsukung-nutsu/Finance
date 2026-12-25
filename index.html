@@ -1401,14 +1401,16 @@
         .ef-bubble span { display:none; }
         .ef-savings.hidden { display:none; }
         /* ฝาก/ถอน: ฝั่งซ้ายพื้นขาว พื้นสีอยู่ด้านช่องกรอกจำนวนเงิน */
-        #addForm .ef-hero.is-savings { --sv:#0b8a76; background:linear-gradient(90deg, #fff 0 calc(25% + 20px), var(--sv) calc(25% + 20px)); border:0; }
-        #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { --sv:#d44d41; background:linear-gradient(90deg, #fff 0 calc(25% + 20px), var(--sv) calc(25% + 20px)); }
+        #addForm .ef-hero.is-savings { --sv:#0b8a76; background:#fff; border:0; }
+        #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { --sv:#d44d41; background:#fff; }
+        #addForm .ef-hero.is-savings::after { left:calc(25% + 20px); top:0; right:0; bottom:0; width:auto; height:auto; border-radius:inherit; background:var(--sv); z-index:0; }
+        #addForm .ef-hero.is-savings::before { z-index:1; }
         #addForm .ef-hero.is-savings, #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { box-shadow:none !important; }
         #addForm .is-savings .ef-bubble, #addForm .is-savings .ef-savings { box-shadow:none !important; }
         #addForm .is-savings .ef-hero-label { padding-left:14px; }
         #addForm .is-savings .ef-amount-row { justify-self:stretch; max-width:none; padding-left:12px; }
         @media (max-width:520px) {
-            #addForm .ef-hero.is-savings, #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { background:#fff; }
+            #addForm .ef-hero.is-savings::after { content:none; }
             #addForm .is-savings .ef-hero-label { padding:12px 0 0; background:var(--sv); border-radius:18px 18px 0 0; }
             #addForm .is-savings .ef-amount-row { padding:4px 14px 14px; background:var(--sv); border-radius:0 0 18px 18px; }
         }
