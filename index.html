@@ -4425,6 +4425,8 @@
                 hint.textContent = 'ยอดเงินฝาก ' + fmt(v.saved) + ' บาท' + (kind === 'dep' ? ' · ฝากได้อีก ' + fmt(Math.max(0, v.cash)) + ' บาท' : '');
             }
             document.getElementById('inputCategory').closest('.ef-row2 > div').classList.toggle('hidden', isSavings);
+            document.querySelector('.ef-bubble--expense').textContent = kind === 'dep' ? 'ออมเก่งมาก~ 🐷' : 'ใช้เท่าที่จำเป็นนะ 💦';
+            document.querySelector('.ef-bubble--income').textContent = kind === 'wd' ? 'ถอนเท่าที่จำเป็นนะ 💦' : 'ได้เงินแล้ว~ ✨';
         }
         function updateCategoriesDropdown(keepSelection) {
             const typeEl = document.querySelector('input[name="type"]:checked');
