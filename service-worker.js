@@ -1,17 +1,20 @@
-const CACHE_NAME = 'finance-shell-v48';
-// โหลดค่า Web Push (URL ของ Worker และ VAPID public key) เพื่อใช้สมัครใหม่อัตโนมัติเมื่อ subscription หมดอายุ
-try { importScripts('/push-config.js'); } catch (error) { /* ออฟไลน์ตอนติดตั้ง: ใช้ค่าจาก subscription เดิมแทน */ }
+const CACHE_NAME = 'finance-shell-v82';
+// โหลดค่า Web Push (Worker สร้างไฟล์นี้ให้ ตั้งค่าผ่าน globalThis จึงอ่านได้ใน Service Worker)
+try { importScripts('https://finance.soatsanitkub.workers.dev/push-config.js'); } catch (error) { /* ออฟไลน์ตอนติดตั้ง: ใช้ค่าจาก subscription เดิมแทน */ }
 
 // ไฟล์ภายนอกและไฟล์ตั้งค่าที่หน้าเว็บต้องใช้: โหลดจากเน็ตก่อน ถ้าออฟไลน์ใช้สำเนาล่าสุด
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-const CONFIG_FILES = ['/supabase-config.js', '/push-config.js'];
+const CONFIG_FILES = ['/supabase-config.js'];
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest?v=6',
   '/icons/icon-192-v5.png',
   '/finance-background.svg',
   '/icons/icon-512-v5.png',
+  '/icons/login-bg.webp',
+  '/icons/login-logo.png',
   '/icons/icon-512-maskable-v5.png',
+  '/icons/badge-96.png',
   '/icons/stat-income-art.png',
   '/icons/stat-expense-art.png',
   '/icons/stat-balance-art.png',
@@ -22,8 +25,16 @@ const APP_SHELL = [
 const DEFAULT_TITLE = 'การแจ้งเตือนระบบรายรับ-รายจ่าย';
 
 self.addEventListener('install', function (event) {
+  // เก็บไฟล์ทีละไฟล์: ถ้าไฟล์ไหนหาย (เช่น ไอคอนไม่ได้อัปโหลด) ก็ข้ามไป ไม่ให้การติดตั้งทั้งหมดล้ม
+  // และไม่เก็บหน้า HTML ที่เซิร์ฟเวอร์ส่งกลับแทนไฟล์ที่ไม่มี (Pages ตอบ index.html แทน 404)
   event.waitUntil(caches.open(CACHE_NAME).then(function (cache) {
-    return cache.addAll(APP_SHELL);
+    return Promise.all(APP_SHELL.map(function (url) {
+      return fetch(url, { cache: 'reload' }).then(function (response) {
+        const type = response.headers.get('content-type') || '';
+        if (!response.ok || (url !== '/' && type.indexOf('text/html') !== -1)) return;
+        return cache.put(url, response);
+      }).catch(function () { /* ข้ามไฟล์ที่โหลดไม่ได้ */ });
+    }));
   }).then(function () { return self.skipWaiting(); }));
 });
 
@@ -46,7 +57,8 @@ self.addEventListener('push', function (event) {
   event.waitUntil(self.registration.showNotification(payload.title || DEFAULT_TITLE, {
     body: payload.body || '',
     icon: '/icons/icon-192-v5.png',
-    badge: '/icons/icon-192-v5.png',
+    // Android แถบสถานะใช้เฉพาะความโปร่งใสของภาพ: ต้องเป็นภาพขาวพื้นโปร่ง ไม่งั้นจะเห็นเป็นสี่เหลี่ยมขาว
+    badge: '/icons/badge-96.png',
     tag: tag,
     renotify: true,                 // แท็กซ้ำก็ยังสั่น/มีเสียงเตือน
     requireInteraction: !!payload.requireInteraction,
@@ -119,6 +131,8 @@ self.addEventListener('fetch', function (event) {
     }).catch(function () { return caches.match(request); }));
     return;
   }
+  // ไฟล์ติดตั้ง APK: ให้เบราว์เซอร์ดาวน์โหลดตรงจากเซิร์ฟเวอร์ ไม่ผ่านแคช/หน้าออฟไลน์ของ Service Worker
+  if (url.pathname.startsWith('/downloads/')) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return;
 
   if (request.mode === 'navigate') {
