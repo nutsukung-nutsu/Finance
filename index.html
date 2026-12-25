@@ -548,15 +548,16 @@
         #addMenu .ra-mi::before { content:"–"; color:#e9b949; font-weight:800; }
         #addMenu .ra-mi:hover, #addMenu .ra-mi:focus-visible { background:#f1f8f9; }
         #addMenu .ra-mi.is-on { color:#087888; font-weight:700; background:#eaf6f7; }
-        /* การ์ดเงินฝากบนแดชบอร์ด */
-        .savings-card { display:flex; flex-wrap:wrap; align-items:center; gap:14px 28px; padding:16px 20px; border-radius:20px; color:#fff; background:linear-gradient(120deg,#1d5fbf,#3b82f6); box-shadow:0 12px 24px -14px rgba(29,95,191,.8); }
-        .savings-card .sv-ic { width:52px; height:52px; display:inline-flex; align-items:center; justify-content:center; border-radius:16px; background:rgba(255,255,255,.2); font-size:24px; }
-        .savings-card .sv-main { flex:1; min-width:170px; }
-        .savings-card span { font-weight:600; }
-        .savings-card .sv-main b { display:block; font-size:clamp(1.6rem,4vw,2.3rem); line-height:1.2; }
-        .savings-card .sv-side { padding:8px 16px; border-radius:14px; background:#fff; color:#4a6470; min-width:130px; }
-        .savings-card .sv-side b { display:block; font-size:1.25rem; }
-        .savings-card .sv-in { color:#0f9b72; } .savings-card .sv-out { color:#d23b3b; }
+        /* การ์ดสถิติ 4 ใบ แบบ 2x2: ไอคอนอยู่ซ้าย ข้อความอยู่ขวา */
+        #appMain .finance-summary-grid.sum4 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+        #appMain .sum4 .sc { display:grid !important; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto; column-gap:16px; row-gap:2px; align-content:center; align-items:center; justify-items:start; text-align:left; min-height:0 !important; padding:18px 20px !important; }
+        #appMain .sum4 .sc-head { display:contents !important; }
+        #appMain .sum4 .sc-icon { grid-column:1; grid-row:1 / 4; }
+        #appMain .sum4 .sc-label { grid-column:2; grid-row:1; }
+        #appMain .sum4 .sc-value { grid-column:2; grid-row:2; margin:0 !important; justify-content:flex-start !important; text-align:left; }
+        #appMain .sum4 .sc-sub { grid-column:2; grid-row:3; font-size:13px; font-weight:600; opacity:.92; }
+        #appMain .sum4 .sc--savings { color:#fff; background:linear-gradient(135deg,#5b3fb8,#8a6cf0); }
+        @media (max-width:520px) { #appMain .sum4 .sc { grid-template-columns:minmax(0,1fr); padding:14px 12px !important; } #appMain .sum4 .sc-icon { display:none !important; } #appMain .sum4 .sc-label, #appMain .sum4 .sc-value, #appMain .sum4 .sc-sub { grid-column:1; } }
         /* ปุ่ม "จัดการ ▾" + เมนู dropdown */
         .ra-dd { display:inline-block; }
         .ra-dd-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border:1px solid #cfe3ea; border-radius:10px; background:#fff; color:#0f4c5c; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s; }
@@ -1794,26 +1795,28 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4 finance-summary-grid">
+                <div class="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 finance-summary-grid sum4">
                     <section class="sc sc--income" role="group" aria-label="สถิติรายรับ">
                         <div class="sc-head"><span class="sc-icon"><i class="fas fa-arrow-trend-up"></i></span><span class="sc-label">รายรับ</span></div>
                         <div class="sc-value"><h3 id="stat-income">0.00</h3><span>บาท</span></div>
+                        <div class="sc-sub sc-period">เดือนนี้</div>
                     </section>
                     <section class="sc sc--expense" role="group" aria-label="สถิติรายจ่าย">
                         <div class="sc-head"><span class="sc-icon"><i class="fas fa-arrow-trend-down"></i></span><span class="sc-label">รายจ่าย</span></div>
                         <div class="sc-value"><h3 id="stat-expense">0.00</h3><span>บาท</span></div>
+                        <div class="sc-sub sc-period">เดือนนี้</div>
                     </section>
                     <section class="sc sc--balance" role="group" aria-label="สถิติยอดคงเหลือ">
                         <div class="sc-head"><span class="sc-icon"><i class="fas fa-scale-balanced"></i></span><span class="sc-label" id="stat-balance-label">คงเหลือเดือนนี้</span></div>
                         <div class="sc-value"><h3 id="stat-balance">0.00</h3><span>บาท</span></div>
+                        <div class="sc-sub sc-period">เดือนนี้</div>
+                    </section>
+                    <section class="sc sc--savings" role="group" aria-label="สถิติเงินฝาก">
+                        <div class="sc-head"><span class="sc-icon"><i class="fas fa-piggy-bank"></i></span><span class="sc-label">เงินฝาก</span></div>
+                        <div class="sc-value"><h3 id="stat-savings">0.00</h3><span>บาท</span></div>
+                        <div class="sc-sub">ฝาก <b id="stat-savings-dep">+0.00</b> · ถอน <b id="stat-savings-wd">−0.00</b></div>
                     </section>
                 </div>
-                <section class="savings-card" role="group" aria-label="เงินฝาก">
-                    <span class="sv-ic"><i class="fas fa-piggy-bank"></i></span>
-                    <div class="sv-main"><span>เงินฝากทั้งหมด</span><b><span id="stat-savings">0.00</span> บาท</b></div>
-                    <div class="sv-side"><span id="stat-savings-dep-label">ฝากเดือนนี้</span><b class="sv-in" id="stat-savings-dep">0.00</b></div>
-                    <div class="sv-side"><span id="stat-savings-wd-label">ถอนเดือนนี้</span><b class="sv-out" id="stat-savings-wd">0.00</b></div>
-                </section>
                 <!-- แถบสรุปยอดเงิน: ยกมา + คงเหลือของช่วงนี้ = ยอดเงินคงเหลือทั้งหมด -->
                 <div class="balance-strip" id="balanceStrip" aria-live="polite"></div>
 
@@ -3732,14 +3735,13 @@
             const periodNet = incTotal - expTotal - savingsBalance(periodData);
             const isYear = currentFilter.month === 'all';
             document.getElementById('stat-balance').innerText = (periodNet < 0 ? '-' : '') + fmt(Math.abs(periodNet));
-            document.getElementById('stat-balance-label').innerText = isYear ? 'คงเหลือทั้งปี' : 'คงเหลือเดือนนี้';
+            document.getElementById('stat-balance-label').innerText = 'คงเหลือ';
             renderBalanceStrip(carryOver, periodNet, isYear);
             const sumKind = function (kind) { return periodData.reduce(function (sum, t) { return savingsKind(t) === kind ? sum + (parseFloat(t.amount) || 0) : sum; }, 0); };
             document.getElementById('stat-savings').innerText = fmt(savingsBalance(getLedgerTransactions()));
             document.getElementById('stat-savings-dep').innerText = '+' + fmt(sumKind('dep'));
             document.getElementById('stat-savings-wd').innerText = '−' + fmt(sumKind('wd'));
-            document.getElementById('stat-savings-dep-label').innerText = isYear ? 'ฝากทั้งปี' : 'ฝากเดือนนี้';
-            document.getElementById('stat-savings-wd-label').innerText = isYear ? 'ถอนทั้งปี' : 'ถอนเดือนนี้';
+            document.querySelectorAll('.sum4 .sc-period').forEach(function (el) { el.innerText = isYear ? 'ทั้งปี' : 'เดือนนี้'; });
 
             const label = formatThaiMonthYear(currentFilter.year, currentFilter.month);
             document.getElementById('periodLabel').innerText = label;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-shell-v88';
+const CACHE_NAME = 'finance-shell-v89';
 // โหลดค่า Web Push (Worker สร้างไฟล์นี้ให้ ตั้งค่าผ่าน globalThis จึงอ่านได้ใน Service Worker)
 try { importScripts('https://finance.soatsanitkub.workers.dev/push-config.js'); } catch (error) { /* ออฟไลน์ตอนติดตั้ง: ใช้ค่าจาก subscription เดิมแทน */ }
 
