@@ -5853,20 +5853,12 @@
         function editRecurringExpense(id) {
             const template = recurringExpenses.find(function (item) { return item.id === id; });
             if (!template) return;
-            document.getElementById('recurringEditId').value = template.id;
-            document.getElementById('recurringEditTxId').value = '';
-            const kindRadio = document.querySelector('input[name="recurringKind"][value="recurring"]');
-            if (kindRadio) kindRadio.checked = true;
-            updateRecurringKindUi();
-            document.getElementById('recurringName').value = template.name;
-            document.getElementById('recurringAmount').value = template.amount;
-            document.getElementById('recurringDetail').value = template.detail || '';
             const monthTx = getRecurringMonthTransaction(template.id, currentMonthPeriod().period);
-            setRecurringDueDate(monthTx && parseDate(monthTx.date) ? parseDate(monthTx.date) : nextDateForDueDay(template.due_day));
-            populateRecurringCategoryOptions(template.category);
-            document.querySelector('#recurringExpenseForm button[type="submit"]').innerHTML = '<i class="fas fa-save mr-1"></i> บันทึกการแก้ไข';
-            document.getElementById('cancelRecurringEdit').classList.remove('hidden');
-            document.getElementById('recurringExpenseForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            openRecurringEditDialog({
+                editId: template.id, txId: '', kind: 'recurring',
+                name: template.name, category: template.category, amount: template.amount, detail: template.detail || '',
+                due: monthTx && parseDate(monthTx.date) ? parseDate(monthTx.date) : nextDateForDueDay(template.due_day)
+            });
         }
 
         async function saveOneTimePendingExpense(editTxId) {
@@ -6009,19 +6001,85 @@
         function editOneTimeBill(transactionId) {
             const transaction = getRecurringTransactionById(transactionId);
             if (!isOneTimeBill(transaction) || isRecurringTransactionPaid(transaction)) return;
-            document.getElementById('recurringEditId').value = '';
-            document.getElementById('recurringEditTxId').value = transaction.id;
-            const kindRadio = document.querySelector('input[name="recurringKind"][value="onetime"]');
-            if (kindRadio) kindRadio.checked = true;
-            updateRecurringKindUi();
-            document.getElementById('recurringName').value = getRecurringTransactionName(transaction);
-            document.getElementById('recurringAmount').value = transaction.amount;
-            document.getElementById('recurringDetail').value = transaction.detail || '';
-            setRecurringDueDate(parseDate(transaction.date));
-            populateRecurringCategoryOptions(transaction.category);
-            document.querySelector('#recurringExpenseForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> บันทึกการแก้ไข';
-            document.getElementById('cancelRecurringEdit').classList.remove('hidden');
-            document.getElementById('recurringExpenseForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            openRecurringEditDialog({
+                editId: '', txId: transaction.id, kind: 'onetime',
+                name: getRecurringTransactionName(transaction), category: transaction.category, amount: transaction.amount,
+                detail: transaction.detail || '', due: parseDate(transaction.date)
+            });
+        }
+
+        // ป๊อปอัปแก้ไขรายการรอชำระ (หน้าตาเดียวกับตารางประวัติรายการ) บันทึกผ่านฟังก์ชันเดิมของฟอร์ม
+        function openRecurringEditDialog(item) {
+            const isRecurring = item.kind === 'recurring';
+            editAmountState = { old: Math.round((Number(item.amount) || 0) * 100) / 100, mode: 'set' };
+            const label = function (icon, color, text) {
+                return '<label class="block text-xs font-semibold text-gray-600 mb-1"><i class="fas ' + icon + '" style="color:' + color + '"></i> ' + text + '</label>';
+            };
+            Swal.fire({
+                title: '<span class="tx-edit-title"><span class="tx-edit-title-ico"><i class="fas fa-pen-to-square"></i></span> แก้ไขรายการรอชำระ</span><div class="tx-edit-sub">' + escHtml(item.name) + '</div>',
+                width: 560,
+                customClass: { popup: 'tx-edit-pop', title: 'tx-edit-head', htmlContainer: 'tx-edit-body', actions: 'tx-edit-actions', confirmButton: 'ef-submit tx-edit-confirm', cancelButton: 'tx-edit-cancel', validationMessage: 'tx-edit-error' },
+                buttonsStyling: false,
+                html:
+                    '<div class="tx-edit-card space-y-3">' +
+                        '<div class="grid grid-cols-2 gap-3">' +
+                            '<div>' + label('fa-right-left', '#6366f1', 'ประเภท') + '<select class="inp" disabled style="opacity:.7"><option>' + (isRecurring ? 'รายจ่ายประจำ' : 'รายจ่ายไม่ประจำ') + '</option></select></div>' +
+                            '<div>' + label('fa-tags', '#8b5cf6', 'หมวดหมู่') + '<select id="swal-category" class="inp">' +
+                                categories.expense.map(function (c) { return '<option value="' + escHtml(c.name) + '"' + (c.name === item.category ? ' selected' : '') + '>' + escHtml(c.name) + '</option>'; }).join('') +
+                            '</select></div>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-2 gap-3">' +
+                            '<div>' + label('fa-calendar-days', '#3b82f6', 'วันครบกำหนด') + '<input type="date" id="swal-date" class="inp" value="' + (item.due ? toYMD(item.due) : '') + '"></div>' +
+                            '<div>' + label('fa-coins', '#f59e0b', '<span id="swal-amount-label">จำนวนเงิน</span>') + '<input type="number" step="0.01" min="0" inputmode="decimal" id="swal-amount" class="inp" value="' + escHtml(item.amount) + '" oninput="swalAmountPreview()"></div>' +
+                        '</div>' +
+                        '<div class="amt-mode-row">' +
+                            '<div class="amt-mode" id="swal-amount-mode" role="group" aria-label="วิธีแก้จำนวนเงิน">' +
+                                '<button type="button" data-mode="set" class="is-on" aria-pressed="true" onclick="swalAmountMode(\'set\')">กำหนดใหม่</button>' +
+                                '<button type="button" data-mode="add" aria-pressed="false" onclick="swalAmountMode(\'add\')"><i class="fas fa-plus"></i> เพิ่ม</button>' +
+                                '<button type="button" data-mode="sub" aria-pressed="false" onclick="swalAmountMode(\'sub\')"><i class="fas fa-minus"></i> ลด</button>' +
+                            '</div>' +
+                            '<div id="swal-amount-preview" class="amt-preview is-muted">ยอดเดิม <b>' + fmt(item.amount) + ' บาท</b></div>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-2 gap-3">' +
+                            '<div>' + label('fa-note-sticky', '#14b8a6', 'ชื่อรายการ') + '<input type="text" id="swal-name" class="inp" value="' + escHtml(item.name) + '"></div>' +
+                            '<div>' + label('fa-receipt', '#ef4444', 'รายละเอียด (ถ้ามี)') + '<input type="text" id="swal-detail" class="inp" value="' + escHtml(item.detail) + '"></div>' +
+                        '</div>' +
+                        (isRecurring ? '<div class="text-xs text-gray-500 text-left">รายการประจำ: ใช้เลขวันที่เป็นวันครบกำหนดของทุกเดือน</div>' : '') +
+                    '</div>',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-floppy-disk"></i> บันทึกการแก้ไข',
+                cancelButtonText: '<i class="fas fa-xmark"></i> ยกเลิก',
+                reverseButtons: true,
+                focusConfirm: false,
+                preConfirm: function () {
+                    const date = document.getElementById('swal-date').value;
+                    const amount = editAmountFinal();
+                    const name = document.getElementById('swal-name').value.trim();
+                    const category = document.getElementById('swal-category').value;
+                    if (!date) { Swal.showValidationMessage('กรุณาระบุวันครบกำหนด'); return false; }
+                    if (amount !== null && amount < 0) { Swal.showValidationMessage('ลดได้ไม่เกินยอดเดิม ' + fmt(editAmountState.old) + ' บาท'); return false; }
+                    if (!(amount > 0)) { Swal.showValidationMessage('กรุณาระบุจำนวนเงินให้ถูกต้อง'); return false; }
+                    if (!name) { Swal.showValidationMessage('กรุณากรอกชื่อรายการ'); return false; }
+                    if (!category) { Swal.showValidationMessage('กรุณาเลือกหมวดหมู่'); return false; }
+                    return { date: date, amount: amount, name: name, category: category, detail: document.getElementById('swal-detail').value.trim() };
+                }
+            }).then(async function (result) {
+                if (!result.isConfirmed) return;
+                const data = result.value;
+                resetRecurringExpenseForm();
+                document.getElementById('recurringEditId').value = item.editId;
+                document.getElementById('recurringEditTxId').value = item.txId;
+                const kindRadio = document.querySelector('input[name="recurringKind"][value="' + item.kind + '"]');
+                if (kindRadio) kindRadio.checked = true;
+                updateRecurringKindUi();
+                populateRecurringCategoryOptions(data.category);
+                document.getElementById('recurringName').value = data.name;
+                document.getElementById('recurringAmount').value = data.amount;
+                document.getElementById('recurringDetail').value = data.detail;
+                setRecurringDueDate(parseDate(data.date));
+                try { await saveRecurringExpense({ preventDefault: function () {} }); }
+                finally { resetRecurringExpenseForm(); } // ไม่ให้สถานะ "กำลังแก้ไข" ค้างในฟอร์ม
+            });
         }
 
         function confirmDeleteOneTimeBill(transactionId) {
