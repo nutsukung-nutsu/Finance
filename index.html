@@ -558,6 +558,7 @@
         #appMain .sum4 .sc-sub { grid-column:2; grid-row:3; font-size:13px; font-weight:600; opacity:.92; }
         #appMain .sum4 .sc--savings { color:#fff; background:linear-gradient(135deg,#c2266f,#ee5fa0); }
         @media (max-width:520px) { #appMain .sum4 .sc { grid-template-columns:minmax(0,1fr); padding:14px 12px !important; } #appMain .sum4 .sc-icon { display:none !important; } #appMain .sum4 .sc-label, #appMain .sum4 .sc-value, #appMain .sum4 .sc-sub { grid-column:1; } }
+        #appMain .sum4 .sv-part { white-space:nowrap; font-size:inherit; font-weight:inherit; }
         /* ปุ่ม "จัดการ ▾" + เมนู dropdown */
         .ra-dd { display:inline-block; }
         .ra-dd-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border:1px solid #cfe3ea; border-radius:10px; background:#fff; color:#0f4c5c; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s; }
@@ -1814,7 +1815,7 @@
                     <section class="sc sc--savings" role="group" aria-label="สถิติเงินฝาก">
                         <div class="sc-head"><span class="sc-icon"><i class="fas fa-piggy-bank"></i></span><span class="sc-label">เงินฝาก</span></div>
                         <div class="sc-value"><h3 id="stat-savings">0.00</h3><span>บาท</span></div>
-                        <div class="sc-sub">ฝาก <b id="stat-savings-dep">+0.00</b> · ถอน <b id="stat-savings-wd">−0.00</b></div>
+                        <div class="sc-sub"><span class="sv-part">ฝาก <b id="stat-savings-dep">0.00</b> บาท</span> · <span class="sv-part">ถอน <b id="stat-savings-wd">0.00</b> บาท</span></div>
                     </section>
                 </div>
                 <!-- แถบสรุปยอดเงิน: ยกมา + คงเหลือของช่วงนี้ = ยอดเงินคงเหลือทั้งหมด -->
@@ -3739,8 +3740,8 @@
             renderBalanceStrip(carryOver, periodNet, isYear);
             const sumKind = function (kind) { return periodData.reduce(function (sum, t) { return savingsKind(t) === kind ? sum + (parseFloat(t.amount) || 0) : sum; }, 0); };
             document.getElementById('stat-savings').innerText = fmt(savingsBalance(getLedgerTransactions()));
-            document.getElementById('stat-savings-dep').innerText = '+' + fmt(sumKind('dep'));
-            document.getElementById('stat-savings-wd').innerText = '−' + fmt(sumKind('wd'));
+            document.getElementById('stat-savings-dep').innerText = (sumKind('dep') > 0 ? '+' : '') + fmt(sumKind('dep'));
+            document.getElementById('stat-savings-wd').innerText = (sumKind('wd') > 0 ? '−' : '') + fmt(sumKind('wd'));
             document.querySelectorAll('.sum4 .sc-period').forEach(function (el) { el.innerText = isYear ? 'ทั้งปี' : 'เดือนนี้'; });
 
             const label = formatThaiMonthYear(currentFilter.year, currentFilter.month);
