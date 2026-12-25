@@ -1400,6 +1400,18 @@
         .ef-bubble { position:absolute; top:12px; left:16px; z-index:3; padding:5px 12px; border-radius:999px; background:#fff; color:var(--ef-ink); font-size:.78rem; font-weight:800; box-shadow:0 4px 10px rgba(0,0,0,.15); }
         .ef-bubble span { display:none; }
         .ef-savings.hidden { display:none; }
+        /* ฝาก/ถอน: ฝั่งซ้ายพื้นขาว พื้นสีอยู่ด้านช่องกรอกจำนวนเงิน */
+        #addForm .ef-hero.is-savings { --sv:#0b8a76; background:linear-gradient(90deg, #fff 0 calc(25% + 20px), var(--sv) calc(25% + 20px)); border:0; }
+        #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { --sv:#d44d41; background:linear-gradient(90deg, #fff 0 calc(25% + 20px), var(--sv) calc(25% + 20px)); }
+        #addForm .ef-hero.is-savings, #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { box-shadow:none !important; }
+        #addForm .is-savings .ef-bubble, #addForm .is-savings .ef-savings { box-shadow:none !important; }
+        #addForm .is-savings .ef-hero-label { padding-left:14px; }
+        #addForm .is-savings .ef-amount-row { justify-self:stretch; max-width:none; padding-left:12px; }
+        @media (max-width:520px) {
+            #addForm .ef-hero.is-savings, #addForm #ef-t-expense:checked ~ .ef-hero.is-savings { background:#fff; }
+            #addForm .is-savings .ef-hero-label { padding:12px 0 0; background:var(--sv); border-radius:18px 18px 0 0; }
+            #addForm .is-savings .ef-amount-row { padding:4px 14px 14px; background:var(--sv); border-radius:0 0 18px 18px; }
+        }
         #savingsModal { position:fixed; inset:0; z-index:1000; display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 14px; background:rgba(8,20,40,.28); }
         #savingsModal .sm-box { position:relative; width:100%; max-width:600px; margin:auto 0; }
         #savingsModal .sm-box > div:last-child { background:#fff; height:auto; border-radius:24px; box-shadow:0 24px 60px -12px rgba(0,0,0,.45); }
