@@ -548,6 +548,15 @@
         #addMenu .ra-mi::before { content:"–"; color:#e9b949; font-weight:800; }
         #addMenu .ra-mi:hover, #addMenu .ra-mi:focus-visible { background:#f1f8f9; }
         #addMenu .ra-mi.is-on { color:#087888; font-weight:700; background:#eaf6f7; }
+        /* การ์ดเงินฝากบนแดชบอร์ด */
+        .savings-card { display:flex; flex-wrap:wrap; align-items:center; gap:14px 28px; padding:16px 20px; border-radius:20px; color:#fff; background:linear-gradient(120deg,#1d5fbf,#3b82f6); box-shadow:0 12px 24px -14px rgba(29,95,191,.8); }
+        .savings-card .sv-ic { width:52px; height:52px; display:inline-flex; align-items:center; justify-content:center; border-radius:16px; background:rgba(255,255,255,.2); font-size:24px; }
+        .savings-card .sv-main { flex:1; min-width:170px; }
+        .savings-card span { font-weight:600; }
+        .savings-card .sv-main b { display:block; font-size:clamp(1.6rem,4vw,2.3rem); line-height:1.2; }
+        .savings-card .sv-side { padding:8px 16px; border-radius:14px; background:#fff; color:#4a6470; min-width:130px; }
+        .savings-card .sv-side b { display:block; font-size:1.25rem; }
+        .savings-card .sv-in { color:#0f9b72; } .savings-card .sv-out { color:#d23b3b; }
         /* ปุ่ม "จัดการ ▾" + เมนู dropdown */
         .ra-dd { display:inline-block; }
         .ra-dd-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border:1px solid #cfe3ea; border-radius:10px; background:#fff; color:#0f4c5c; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s; }
@@ -1747,7 +1756,7 @@
             <div class="sidebar-brand"><img src="/icons/icon-192-v5.png" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/icons/icon-512-v5.png'}else{this.onerror=null;this.src='/icons/login-logo.png'}" alt=""><span>นัสซึคุง</span><small>ระบบรายรับ–รายจ่าย</small></div>
             <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-link active py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-chart-pie mr-1 text-pink-500"></i> แดชบอร์ด</button>
             <button type="button" onclick="toggleAddMenu(this, event)" aria-haspopup="menu" id="nav-add" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-pen-to-square mr-1 text-blue-500"></i> บันทึกรายการ <i class="fas fa-chevron-down nav-caret"></i></button>
-            <button onclick="switchTab('recurring')" id="nav-recurring" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-calendar-check mr-1 text-amber-500"></i> รายจ่ายประจำ</button>
+            <button onclick="switchTab('recurring')" id="nav-recurring" style="display:none !important" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-calendar-check mr-1 text-amber-500"></i> รายจ่ายประจำ</button>
             <button onclick="switchTab('settings')" id="nav-settings" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-sliders mr-1 text-purple-500"></i> ตั้งค่าหมวดหมู่</button>
             <button onclick="switchTab('report')" id="nav-report" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-file-invoice-dollar mr-1 text-teal-500"></i> รายงาน</button>
         </nav>
@@ -1799,6 +1808,12 @@
                         <div class="sc-value"><h3 id="stat-balance">0.00</h3><span>บาท</span></div>
                     </section>
                 </div>
+                <section class="savings-card" role="group" aria-label="เงินฝาก">
+                    <span class="sv-ic"><i class="fas fa-piggy-bank"></i></span>
+                    <div class="sv-main"><span>เงินฝากทั้งหมด</span><b><span id="stat-savings">0.00</span> บาท</b></div>
+                    <div class="sv-side"><span id="stat-savings-dep-label">ฝากเดือนนี้</span><b class="sv-in" id="stat-savings-dep">0.00</b></div>
+                    <div class="sv-side"><span id="stat-savings-wd-label">ถอนเดือนนี้</span><b class="sv-out" id="stat-savings-wd">0.00</b></div>
+                </section>
                 <!-- แถบสรุปยอดเงิน: ยกมา + คงเหลือของช่วงนี้ = ยอดเงินคงเหลือทั้งหมด -->
                 <div class="balance-strip" id="balanceStrip" aria-live="polite"></div>
 
@@ -3455,7 +3470,7 @@
             document.querySelectorAll('.tab-content').forEach(function (el) { el.classList.remove('active'); });
             document.querySelectorAll('.nav-link').forEach(function (el) { el.classList.remove('active'); });
             const t = document.getElementById('tab-' + tabId); if (t) t.classList.add('active');
-            const n = document.getElementById('nav-' + tabId); if (n) n.classList.add('active');
+            const n = document.getElementById('nav-' + (tabId === 'recurring' ? 'add' : tabId)); if (n) n.classList.add('active');
         }
 
         // ---------- เมนูย่อยของ "บันทึกรายการ" ----------
@@ -3486,16 +3501,19 @@
             menu.innerHTML = [['รายรับ-รายจ่าย', ADD_KINDS.slice(0, 2)], ['เงินฝาก', ADD_KINDS.slice(2)]].map(function (g) {
                 return '<div class="am-title">' + g[0] + '</div><div class="am-group">' + g[1].map(item).join('') + '</div>';
             }).join('');
+            const rec = document.getElementById('tab-recurring').classList.contains('active') ? ' is-on' : '';
+            menu.innerHTML += '<div class="am-title">รายจ่ายประจำ</div><div class="am-group"><button type="button" role="menuitem" class="ra-mi' + rec + '" onclick="closeAddMenu(); switchTab(\'recurring\')">รายจ่ายประจำ</button></div>';
             document.body.appendChild(menu);
             btn.setAttribute('aria-expanded', 'true');
             const r = btn.getBoundingClientRect(), mw = menu.offsetWidth;
             menu.style.left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8) + 'px';
             menu.style.top = btn.closest('nav').getBoundingClientRect().bottom + 'px';
+            menu.style.maxHeight = (window.innerHeight - btn.closest('nav').getBoundingClientRect().bottom - 8) + 'px'; menu.style.overflowY = 'auto';
         }
         document.addEventListener('click', function (e) { if (!e.target.closest('#addMenu')) closeAddMenu(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAddMenu(); });
         window.addEventListener('resize', closeAddMenu);
-        window.addEventListener('scroll', closeAddMenu, true);
+        window.addEventListener('scroll', function (e) { if (!(e.target.closest && e.target.closest('#addMenu'))) closeAddMenu(); }, true);
 
         // ---------- Supabase database ----------
         function requireSignedInUser() {
@@ -3686,8 +3704,7 @@
                 '<span class="balance-strip-op">+</span>' +
                 '<span class="balance-strip-item">' + escHtml(nowLabel) + ' <b class="' + cls(periodNet) + '">' + baht(periodNet) + '</b></span>' +
                 '<span class="balance-strip-op">=</span>' +
-                '<span class="balance-strip-item balance-strip-total">ยอดเงินคงเหลือทั้งหมด <b class="' + cls(total) + '">' + baht(total) + '</b></span>' +
-                '<span class="balance-strip-item"><i class="fas fa-piggy-bank"></i> ยอดเงินฝาก <b>' + baht(savingsBalance(getLedgerTransactions())) + '</b></span>';
+                '<span class="balance-strip-item balance-strip-total">ยอดเงินคงเหลือทั้งหมด <b class="' + cls(total) + '">' + baht(total) + '</b></span>';
         }
 
         // ---------- Dashboard ----------
@@ -3717,6 +3734,12 @@
             document.getElementById('stat-balance').innerText = (periodNet < 0 ? '-' : '') + fmt(Math.abs(periodNet));
             document.getElementById('stat-balance-label').innerText = isYear ? 'คงเหลือทั้งปี' : 'คงเหลือเดือนนี้';
             renderBalanceStrip(carryOver, periodNet, isYear);
+            const sumKind = function (kind) { return periodData.reduce(function (sum, t) { return savingsKind(t) === kind ? sum + (parseFloat(t.amount) || 0) : sum; }, 0); };
+            document.getElementById('stat-savings').innerText = fmt(savingsBalance(getLedgerTransactions()));
+            document.getElementById('stat-savings-dep').innerText = '+' + fmt(sumKind('dep'));
+            document.getElementById('stat-savings-wd').innerText = '−' + fmt(sumKind('wd'));
+            document.getElementById('stat-savings-dep-label').innerText = isYear ? 'ฝากทั้งปี' : 'ฝากเดือนนี้';
+            document.getElementById('stat-savings-wd-label').innerText = isYear ? 'ถอนทั้งปี' : 'ถอนเดือนนี้';
 
             const label = formatThaiMonthYear(currentFilter.year, currentFilter.month);
             document.getElementById('periodLabel').innerText = label;
