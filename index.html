@@ -1399,6 +1399,21 @@
         .ef input.ef-amount:focus { border-bottom-style:solid !important; border-bottom-color:#fff !important; }
         .ef-bubble { position:absolute; top:12px; left:16px; z-index:3; padding:5px 12px; border-radius:999px; background:#fff; color:var(--ef-ink); font-size:.78rem; font-weight:800; box-shadow:0 4px 10px rgba(0,0,0,.15); }
         .ef-bubble span { display:none; }
+        .ef-savings.hidden { display:none; }
+        /* ฝาก/ถอน: กล่องขาวด้านซ้าย (ข้อความ + ยอด) ช่องกรอกจำนวนเงินด้านขวา */
+        #addForm .ef-hero.is-savings { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); grid-template-rows:auto auto; align-content:center; align-items:stretch; column-gap:14px; row-gap:0; padding:14px; }
+        #addForm .is-savings .ef-bubble { position:static; grid-column:1; grid-row:1; align-self:end; border-radius:18px 18px 0 0; box-shadow:none; padding:12px 10px 6px; text-align:center; font-size:.85rem; line-height:1.35; }
+        #addForm .is-savings .ef-savings { grid-column:1; grid-row:2; align-self:start; display:flex; flex-direction:column; gap:4px; position:relative; z-index:2; padding:4px 10px 12px; border-radius:0 0 18px 18px; background:#fff; color:#17415f; text-align:center; box-shadow:0 8px 14px -6px rgba(0,0,0,.25); }
+        #addForm .is-savings .ef-savings span { font-size:.76rem; font-weight:700; border-top:1px dashed #cbd5e1; padding-top:5px; line-height:1.35; }
+        #addForm .is-savings .ef-savings em { display:block; font-style:normal; white-space:nowrap; }
+        #addForm .is-savings .ef-savings b { font-size:1rem; font-weight:800; font-variant-numeric:tabular-nums; }
+        #addForm .is-savings .ef-hero-label { grid-column:2; grid-row:1; align-self:end; justify-content:center; }
+        #addForm .is-savings .ef-amount-row { grid-column:2; grid-row:2; align-self:start; justify-self:center; }
+        @media (max-width:520px) {
+            #addForm .ef-hero.is-savings { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; }
+            #addForm .is-savings .ef-hero-label { grid-column:1; grid-row:3; margin-top:12px; }
+            #addForm .is-savings .ef-amount-row { grid-column:1; grid-row:4; }
+        }
         #ef-t-income:checked ~ .ef-hero .ef-bubble--income, #ef-t-expense:checked ~ .ef-hero .ef-bubble--expense { display:inline; }
         .ef-mascot { position:absolute; right:2px; bottom:0; z-index:1; width:136px; height:128px; overflow:hidden; pointer-events:none; }
         .ef-mascot img { display:none; position:absolute; left:0; top:0; width:136px; height:136px; object-fit:contain; transform-origin:50% 100%; filter:drop-shadow(0 6px 10px rgba(0,0,0,.22)); }
@@ -1996,13 +2011,12 @@
                                 </div>
                                 
                             </div>
-                            <p id="savingsHint" class="hidden mt-2 text-sm font-bold rounded-lg bg-blue-50 text-blue-800 px-3 py-2"></p>
-
                             <div class="ef-hero">
                                 <div class="ef-bubble" aria-hidden="true">
                                     <span class="ef-bubble--income">ได้เงินแล้ว~ ✨</span>
                                     <span class="ef-bubble--expense">ใช้เท่าที่จำเป็นนะ 💦</span>
                                 </div>
+                                <div id="savingsHint" class="ef-savings hidden"></div>
                                 <label for="inputAmount" class="ef-hero-label"><i class="fas fa-coins"></i> จำนวนเงิน (บาท)</label>
                                 <div class="ef-amount-row">
                                     <span class="ef-baht">฿</span>
@@ -4494,9 +4508,9 @@
             document.getElementById(kind === 'income' || kind === 'wd' ? 'ef-t-income' : 'ef-t-expense').checked = true;
             updateCategoriesDropdown();
         }
-        // ยอดเงินฝาก และเงินคงเหลือที่ยังฝากได้ (รวมรายการที่เตรียมบันทึกไว้)
+        // ยอดเงินฝาก และเงินคงเหลือที่ยังฝากได้ (หักรายจ่ายที่เตรียมบันทึกไว้ แต่ไม่นับรายรับที่ยังไม่บันทึก)
         function savingsAvailable() {
-            const list = getLedgerTransactions().concat(stagedTransactions);
+            const list = getLedgerTransactions().concat(stagedTransactions.filter(function (t) { return t.type === 'expense'; }));
             const cash = list.reduce(function (sum, t) { const a = parseFloat(t.amount) || 0; return sum + (t.type === 'income' ? a : -a); }, 0);
             return { saved: Math.round(savingsBalance(list) * 100) / 100, cash: Math.round(cash * 100) / 100 };
         }
@@ -4505,9 +4519,14 @@
             const isSavings = kind === 'dep' || kind === 'wd';
             const hint = document.getElementById('savingsHint');
             hint.classList.toggle('hidden', !isSavings);
+            hint.closest('.ef-hero').classList.toggle('is-savings', isSavings);
+            const btn = document.getElementById('btnStageForm');
+            btn.innerHTML = '<span class="ico-badge" style="background:#22c55e"><i class="fas ' + (isSavings ? 'fa-cloud-arrow-up' : 'fa-plus') + '"></i></span> ' +
+                (kind === 'dep' ? 'บันทึกฝากเงิน' : kind === 'wd' ? 'บันทึกถอนเงิน' : 'เพิ่มลงรายการเตรียมบันทึก');
+            if (isSavings) { btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); }
             if (isSavings) {
                 const v = savingsAvailable();
-                hint.textContent = 'ยอดเงินฝาก ' + fmt(v.saved) + ' บาท' + (kind === 'dep' ? ' · ฝากได้อีก ' + fmt(Math.max(0, v.cash)) + ' บาท' : '');
+                hint.innerHTML = '<span>ยอดเงินฝาก <em><b>' + fmt(v.saved) + '</b> บาท</em></span>' + '<span>' + (kind === 'dep' ? 'ฝากได้อีก' : 'ถอนได้อีก') + ' <em><b>' + fmt(Math.max(0, kind === 'dep' ? v.cash : v.saved)) + '</b> บาท</em></span>';
             }
             document.getElementById('inputCategory').closest('.ef-row2 > div').classList.toggle('hidden', isSavings);
             document.querySelector('.ef-bubble--expense').textContent = kind === 'dep' ? 'ออมเก่งมาก~ 🐷' : 'ใช้เท่าที่จำเป็นนะ 💦';
@@ -4655,6 +4674,8 @@
                 if (!(amt > 0)) return Swal.fire('แจ้งเตือน', 'กรุณาระบุจำนวนเงินมากกว่า 0', 'warning');
                 if (kind === 'dep' && amt > v.cash) return Swal.fire('เงินคงเหลือไม่พอ', 'ฝากได้ไม่เกิน ' + fmt(Math.max(0, v.cash)) + ' บาท', 'warning');
                 if (kind === 'wd' && amt > v.saved) return Swal.fire('ยอดเงินฝากไม่พอ', 'ถอนได้ไม่เกิน ' + fmt(Math.max(0, v.saved)) + ' บาท', 'warning');
+                return saveSavingsNow({ type: type, date: date, amount: amt, category: category,
+                    note: document.getElementById('inputNote').value });
             }
             stagedTransactions.push({
                 type: type, date: date,
@@ -4675,6 +4696,28 @@
                 document.getElementById('inputCategory').value = category;
                 handleCategoryChange();
             } else updateCategoriesDropdown();
+        }
+
+        let savingsSaving = false;
+        async function saveSavingsNow(item) {
+            if (savingsSaving) return;
+            savingsSaving = true;
+            Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            try {
+                const userId = requireSignedInUser();
+                const { error } = await supabaseClient.from('finance_transactions').insert([{ user_id: userId, type: item.type,
+                    transaction_date: item.date, amount: item.amount, category: item.category, detail: '', note: item.note || '' }]);
+                if (error) throw getSupabaseError(error, 'บันทึกรายการไม่สำเร็จ');
+                const keptKind = getEntryKind();
+                document.getElementById('addForm').reset();
+                document.getElementById('inputKind').value = keptKind;
+                document.getElementById('inputDate').value = item.date;
+                updateInputDateThai();
+                Swal.fire({ title: 'บันทึกสำเร็จ!', text: item.category + ' ' + fmt(item.amount) + ' บาท', icon: 'success', timer: 1600, showConfirmButton: false });
+                await loadServerData();
+                handleKindChange();
+            } catch (error) { Swal.fire('บันทึกไม่สำเร็จ', error.message || 'กรุณาตรวจสอบการเชื่อมต่อ Supabase', 'error'); }
+            finally { savingsSaving = false; }
         }
 
         function renderStagedList() {
