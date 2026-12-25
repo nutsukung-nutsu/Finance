@@ -533,12 +533,21 @@
         .chart-data-tooltip-footer { display:block; width:100%; margin-top:6px; padding:6px 0 0; border:0; border-top:1px solid #39465c; background:transparent; color:#f3d179; font:700 12px Sarabun,sans-serif; text-align:center; cursor:pointer; }
         .chart-data-tooltip-footer:hover { color:#fff; }
         /* ปุ่มจัดการรายจ่ายประจำ: ไอคอนสีเต็มปุ่ม แถวละ 2 ไอคอน */
-        /* เมนูย่อยบันทึกรายการ: พื้นขาว มีขีดสั้นแนวนอนตามสีหน้าข้อความ */
-        #addMenu.ra-menu, body:not(.theme-light) #addMenu.ra-menu { min-width:230px; padding:8px; background:#fff; border-color:#d8e7ee; }
-        #addMenu .ra-mi, body:not(.theme-light) #addMenu .ra-mi { border-radius:0; position:relative; min-height:46px; padding:11px 14px 11px 24px; color:#1f3b55; font-size:15px; font-weight:700; }
-        #addMenu .ra-mi::before { content:""; position:absolute; left:13px; top:50%; width:7px; height:1px; margin-top:0; border-radius:0; background:var(--bar); }
-        #addMenu .ra-mi:hover, #addMenu .ra-mi:focus-visible { background:#f1f7fa; }
-        #addMenu .ra-mi + .ra-mi { border-top:1px solid #eef3f6; border-radius:0; }
+        /* เมนูย่อยบันทึกรายการ: แบบเดียวกับเมนู CKR Data Center */
+        #appHeader nav #nav-add.nav-link[aria-expanded="true"] { position:relative; color:#fff !important; background:rgba(255,255,255,.12) !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; }
+        #appHeader nav #nav-add.nav-link[aria-expanded="true"]::after { content:""; position:absolute; left:20%; right:20%; bottom:3px; height:3px; border-radius:2px; background:#e9b949; }
+        #appHeader nav .nav-link#nav-add[aria-expanded="true"] i, #appHeader nav .nav-link.active#nav-add[aria-expanded="true"] i { color:#fff !important; }
+        #appHeader nav .nav-link#nav-add i.nav-caret { left:auto; right:12px; width:12px; }
+        #nav-add .nav-caret { margin-left:6px; margin-right:0; font-size:11px; transition:transform .15s; }
+        #appHeader nav #nav-add[aria-expanded="true"] i.nav-caret { transform:translateY(-50%) rotate(180deg); }
+        #addMenu.ra-menu, body:not(.theme-light) #addMenu.ra-menu { min-width:280px; padding:18px 24px 16px; background:#fff; border:0; border-top:3px solid #e9b949; border-radius:0 0 12px 12px; }
+        #addMenu .am-title { color:#17404a; font-size:16px; font-weight:700; margin:0 0 6px; }
+        #addMenu .am-group { border-left:2px solid #d8eaee; padding-left:8px; margin-bottom:14px; }
+        #addMenu .am-group:last-child { margin-bottom:0; }
+        #addMenu .ra-mi, body:not(.theme-light) #addMenu .ra-mi { padding:10px; color:#4a6470; font-size:15px; font-weight:500; }
+        #addMenu .ra-mi::before { content:"–"; color:#e9b949; font-weight:800; }
+        #addMenu .ra-mi:hover, #addMenu .ra-mi:focus-visible { background:#f1f8f9; }
+        #addMenu .ra-mi.is-on { color:#087888; font-weight:700; background:#eaf6f7; }
         /* ปุ่ม "จัดการ ▾" + เมนู dropdown */
         .ra-dd { display:inline-block; }
         .ra-dd-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border:1px solid #cfe3ea; border-radius:10px; background:#fff; color:#0f4c5c; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s; }
@@ -1737,7 +1746,7 @@
         <nav class="flex overflow-x-auto whitespace-nowrap px-4 justify-center sm:justify-start">
             <div class="sidebar-brand"><img src="/icons/icon-192-v5.png" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/icons/icon-512-v5.png'}else{this.onerror=null;this.src='/icons/login-logo.png'}" alt=""><span>นัสซึคุง</span><small>ระบบรายรับ–รายจ่าย</small></div>
             <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-link active py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-chart-pie mr-1 text-pink-500"></i> แดชบอร์ด</button>
-            <button type="button" onclick="toggleAddMenu(this, event)" aria-haspopup="menu" id="nav-add" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-pen-to-square mr-1 text-blue-500"></i> บันทึกรายการ <i class="fas fa-caret-down text-xs"></i></button>
+            <button type="button" onclick="toggleAddMenu(this, event)" aria-haspopup="menu" id="nav-add" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-pen-to-square mr-1 text-blue-500"></i> บันทึกรายการ <i class="fas fa-chevron-down nav-caret"></i></button>
             <button onclick="switchTab('recurring')" id="nav-recurring" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-calendar-check mr-1 text-amber-500"></i> รายจ่ายประจำ</button>
             <button onclick="switchTab('settings')" id="nav-settings" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-sliders mr-1 text-purple-500"></i> ตั้งค่าหมวดหมู่</button>
             <button onclick="switchTab('report')" id="nav-report" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-file-invoice-dollar mr-1 text-teal-500"></i> รายงาน</button>
@@ -3471,14 +3480,17 @@
             if (wasOpen) return;
             const menu = document.createElement('div');
             menu.id = 'addMenu'; menu.className = 'ra-menu'; menu.setAttribute('role', 'menu');
-            menu.innerHTML = ADD_KINDS.map(function (k) {
-                return '<button type="button" role="menuitem" class="ra-mi" style="--bar:' + k[3] + '" onclick="chooseAddKind(\'' + k[0] + '\')">' + k[2] + '</button>';
+            const item = function (k) {
+                return '<button type="button" role="menuitem" class="ra-mi' + (document.getElementById('tab-add').classList.contains('active') && getEntryKind() === k[0] ? ' is-on' : '') + '" onclick="chooseAddKind(\'' + k[0] + '\')">' + k[2] + '</button>';
+            };
+            menu.innerHTML = [['รายรับ-รายจ่าย', ADD_KINDS.slice(0, 2)], ['เงินฝาก', ADD_KINDS.slice(2)]].map(function (g) {
+                return '<div class="am-title">' + g[0] + '</div><div class="am-group">' + g[1].map(item).join('') + '</div>';
             }).join('');
             document.body.appendChild(menu);
             btn.setAttribute('aria-expanded', 'true');
             const r = btn.getBoundingClientRect(), mw = menu.offsetWidth;
             menu.style.left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8) + 'px';
-            menu.style.top = (r.bottom + 6) + 'px';
+            menu.style.top = btn.closest('nav').getBoundingClientRect().bottom + 'px';
         }
         document.addEventListener('click', function (e) { if (!e.target.closest('#addMenu')) closeAddMenu(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAddMenu(); });
