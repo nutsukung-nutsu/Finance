@@ -533,6 +533,12 @@
         .chart-data-tooltip-footer { display:block; width:100%; margin-top:6px; padding:6px 0 0; border:0; border-top:1px solid #39465c; background:transparent; color:#f3d179; font:700 12px Sarabun,sans-serif; text-align:center; cursor:pointer; }
         .chart-data-tooltip-footer:hover { color:#fff; }
         /* ปุ่มจัดการรายจ่ายประจำ: ไอคอนสีเต็มปุ่ม แถวละ 2 ไอคอน */
+        /* เมนูย่อยบันทึกรายการ: พื้นขาว มีขีดสั้นแนวนอนตามสีหน้าข้อความ */
+        #addMenu.ra-menu, body:not(.theme-light) #addMenu.ra-menu { min-width:230px; padding:8px; background:#fff; border-color:#d8e7ee; }
+        #addMenu .ra-mi, body:not(.theme-light) #addMenu .ra-mi { border-radius:0; position:relative; min-height:46px; padding:11px 14px 11px 24px; color:#1f3b55; font-size:15px; font-weight:700; }
+        #addMenu .ra-mi::before { content:""; position:absolute; left:13px; top:50%; width:7px; height:1px; margin-top:0; border-radius:0; background:var(--bar); }
+        #addMenu .ra-mi:hover, #addMenu .ra-mi:focus-visible { background:#f1f7fa; }
+        #addMenu .ra-mi + .ra-mi { border-top:1px solid #eef3f6; border-radius:0; }
         /* ปุ่ม "จัดการ ▾" + เมนู dropdown */
         .ra-dd { display:inline-block; }
         .ra-dd-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border:1px solid #cfe3ea; border-radius:10px; background:#fff; color:#0f4c5c; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s; }
@@ -1731,7 +1737,7 @@
         <nav class="flex overflow-x-auto whitespace-nowrap px-4 justify-center sm:justify-start">
             <div class="sidebar-brand"><img src="/icons/icon-192-v5.png" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/icons/icon-512-v5.png'}else{this.onerror=null;this.src='/icons/login-logo.png'}" alt=""><span>นัสซึคุง</span><small>ระบบรายรับ–รายจ่าย</small></div>
             <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-link active py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-chart-pie mr-1 text-pink-500"></i> แดชบอร์ด</button>
-            <button onclick="switchTab('add')" id="nav-add" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-pen-to-square mr-1 text-blue-500"></i> บันทึกรายการ</button>
+            <button type="button" onclick="toggleAddMenu(this, event)" aria-haspopup="menu" id="nav-add" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-pen-to-square mr-1 text-blue-500"></i> บันทึกรายการ <i class="fas fa-caret-down text-xs"></i></button>
             <button onclick="switchTab('recurring')" id="nav-recurring" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-calendar-check mr-1 text-amber-500"></i> รายจ่ายประจำ</button>
             <button onclick="switchTab('settings')" id="nav-settings" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-sliders mr-1 text-purple-500"></i> ตั้งค่าหมวดหมู่</button>
             <button onclick="switchTab('report')" id="nav-report" class="nav-link py-3 px-5 text-gray-600 hover:text-ig transition"><i class="fas fa-file-invoice-dollar mr-1 text-teal-500"></i> รายงาน</button>
@@ -1942,14 +1948,14 @@
                     <div class="bg-white/90 rounded-xl shadow-sm p-6 border border-gray-100 h-full relative">
                         <h2 class="text-xl font-bold mb-5 text-ig flex items-center gap-2">
                             <span class="ico-badge" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)"><i class="fas fa-pen-to-square"></i></span>
-                            ฟอร์มบันทึกรายการ
+                            <span id="addFormTitle">บันทึกรายรับ</span>
                         </h2>
 
                         <form id="addForm" onsubmit="stageTransaction(event)" class="ef space-y-4">
                             <input type="radio" name="type" value="income" id="ef-t-income" class="ef-radio" tabindex="-1" aria-hidden="true" checked>
                             <input type="radio" name="type" value="expense" id="ef-t-expense" class="ef-radio" tabindex="-1" aria-hidden="true">
 
-                            <div>
+                            <div class="hidden">
                                 <label class="field-label" for="inputKind"><span class="ico-badge" style="background:#0ea5e9"><i class="fas fa-right-left"></i></span> ประเภทรายการ</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-right-left field-ico text-sky-500"></i>
@@ -1960,8 +1966,9 @@
                                     <option value="wd">🏧 ถอนเงินฝาก</option>
                                 </select>
                                 </div>
-                                <p id="savingsHint" class="hidden mt-2 text-sm font-bold rounded-lg bg-blue-50 text-blue-800 px-3 py-2"></p>
+                                
                             </div>
+                            <p id="savingsHint" class="hidden mt-2 text-sm font-bold rounded-lg bg-blue-50 text-blue-800 px-3 py-2"></p>
 
                             <div class="ef-hero">
                                 <div class="ef-bubble" aria-hidden="true">
@@ -3442,6 +3449,42 @@
             const n = document.getElementById('nav-' + tabId); if (n) n.classList.add('active');
         }
 
+        // ---------- เมนูย่อยของ "บันทึกรายการ" ----------
+        const ADD_KINDS = [
+            ['income', 'บันทึกรายรับ', 'รายรับ', '#0f9b72'],
+            ['expense', 'บันทึกรายจ่าย', 'รายจ่าย', '#dc3b3b'],
+            ['dep', 'ฝากเงิน', 'ฝากเงิน', '#2563c9'],
+            ['wd', 'ถอนเงินฝาก', 'ถอนเงินฝาก', '#d38a12']
+        ];
+        function closeAddMenu() {
+            const m = document.getElementById('addMenu'); if (m) m.remove();
+            const b = document.getElementById('nav-add'); if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        function chooseAddKind(kind) {
+            closeAddMenu(); switchTab('add');
+            document.getElementById('inputKind').value = kind; handleKindChange();
+        }
+        function toggleAddMenu(btn, ev) {
+            if (ev) ev.stopPropagation();
+            const wasOpen = !!document.getElementById('addMenu');
+            closeAddMenu(); closeRecurringActionMenu();
+            if (wasOpen) return;
+            const menu = document.createElement('div');
+            menu.id = 'addMenu'; menu.className = 'ra-menu'; menu.setAttribute('role', 'menu');
+            menu.innerHTML = ADD_KINDS.map(function (k) {
+                return '<button type="button" role="menuitem" class="ra-mi" style="--bar:' + k[3] + '" onclick="chooseAddKind(\'' + k[0] + '\')">' + k[2] + '</button>';
+            }).join('');
+            document.body.appendChild(menu);
+            btn.setAttribute('aria-expanded', 'true');
+            const r = btn.getBoundingClientRect(), mw = menu.offsetWidth;
+            menu.style.left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8) + 'px';
+            menu.style.top = (r.bottom + 6) + 'px';
+        }
+        document.addEventListener('click', function (e) { if (!e.target.closest('#addMenu')) closeAddMenu(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAddMenu(); });
+        window.addEventListener('resize', closeAddMenu);
+        window.addEventListener('scroll', closeAddMenu, true);
+
         // ---------- Supabase database ----------
         function requireSignedInUser() {
             if (!supabaseClient) throw new Error('ยังไม่ได้ตั้งค่า Supabase');
@@ -4409,6 +4452,7 @@
         function getEntryKind() { const el = document.getElementById('inputKind'); return el ? el.value : ''; }
         function handleKindChange() {
             const kind = getEntryKind();
+            document.getElementById('addFormTitle').textContent = (ADD_KINDS.find(function (k) { return k[0] === kind; }) || ADD_KINDS[0])[1];
             document.getElementById(kind === 'income' || kind === 'wd' ? 'ef-t-income' : 'ef-t-expense').checked = true;
             updateCategoriesDropdown();
         }
@@ -4583,7 +4627,9 @@
             });
             renderStagedList();
 
+            const keptKind = getEntryKind();
             document.getElementById('addForm').reset();
+            document.getElementById('inputKind').value = keptKind; handleKindChange();
             document.getElementById('inputDate').value = date;
             updateInputDateThai();
 
