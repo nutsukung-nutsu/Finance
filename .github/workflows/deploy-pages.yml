@@ -1,0 +1,36 @@
+# Deploy เว็บขึ้น Cloudflare Pages (https://nutsukung.pages.dev)
+# กด Run workflow เองได้เสมอ ส่วนการ deploy อัตโนมัติเมื่อ push เข้า main
+# จะทำงานเมื่อตั้งตัวแปร AUTO_DEPLOY = true ใน Settings > Secrets and variables > Actions > Variables
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: เตรียมเฉพาะไฟล์หน้าเว็บ
+        run: |
+          rsync -a ./ "$RUNNER_TEMP/site/" \
+            --exclude '.git' --exclude '.github' --exclude '.assetsignore' \
+            --exclude 'src' --exclude 'supabase' --exclude 'wrangler.jsonc' \
+            --exclude '*.md' --exclude 'index.txt' --exclude '/download'
+
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ${{ runner.temp }}/site --project-name=nutsukung --branch=main
