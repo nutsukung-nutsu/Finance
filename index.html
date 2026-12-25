@@ -1946,12 +1946,18 @@
                         </h2>
 
                         <form id="addForm" onsubmit="stageTransaction(event)" class="ef space-y-4">
-                            <input type="radio" name="type" value="income" id="ef-t-income" class="ef-radio" checked onchange="updateCategoriesDropdown()">
-                            <input type="radio" name="type" value="expense" id="ef-t-expense" class="ef-radio" onchange="updateCategoriesDropdown()">
+                            <input type="radio" name="type" value="income" id="ef-t-income" class="ef-radio" tabindex="-1" aria-hidden="true" checked>
+                            <input type="radio" name="type" value="expense" id="ef-t-expense" class="ef-radio" tabindex="-1" aria-hidden="true">
 
-                            <div class="ef-toggle" role="group" aria-label="เลือกประเภทรายการ">
-                                <label for="ef-t-income" class="ef-pill ef-pill--income"><i class="fas fa-arrow-down"></i> รายรับ</label>
-                                <label for="ef-t-expense" class="ef-pill ef-pill--expense"><i class="fas fa-arrow-up"></i> รายจ่าย</label>
+                            <div>
+                                <label class="field-label" for="inputKind"><span class="ico-badge" style="background:#0ea5e9"><i class="fas fa-right-left"></i></span> ประเภทรายการ</label>
+                                <select id="inputKind" class="inp w-full font-bold" onchange="handleKindChange()">
+                                    <option value="income">รายรับ</option>
+                                    <option value="expense">รายจ่าย</option>
+                                    <option value="dep">ฝากเงิน</option>
+                                    <option value="wd">ถอนเงินฝาก</option>
+                                </select>
+                                <p id="savingsHint" class="hidden mt-2 text-sm font-bold rounded-lg bg-blue-50 text-blue-800 px-3 py-2"></p>
                             </div>
 
                             <div class="ef-hero">
@@ -2084,6 +2090,12 @@
                             </div>
                         </div>
                         <div class="rf-body">
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">ประเภทรายการ
+                                <select id="recurringType" class="inp mt-1" onchange="populateRecurringCategoryOptions()">
+                                    <option value="expense">รายจ่าย</option>
+                                    <option value="dep">ฝากเงิน</option>
+                                </select>
+                            </label>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <label class="text-sm font-semibold text-gray-700">หมวดหมู่
                                     <select id="recurringCategory" class="inp mt-1" required onchange="updateRecurringNameOptions()"></select>
@@ -3130,6 +3142,24 @@
         let notificationItems = [];
         let notificationFilter = 'all';
         const RECURRING_PAID_MARKER = ' [ชำระแล้ว]';
+        // เงินฝาก: เก็บเป็นรายการปกติด้วยหมวดสงวน (ฝาก = เงินออก, ถอน = เงินเข้า) ไม่นับเป็นรายรับ-รายจ่าย
+        const DEPOSIT_CATEGORY = 'ฝากเงิน';
+        const WITHDRAW_CATEGORY = 'ถอนเงินฝาก';
+        function savingsKind(t) {
+            if (!t) return '';
+            if (t.type === 'expense' && t.category === DEPOSIT_CATEGORY) return 'dep';
+            if (t.type === 'income' && t.category === WITHDRAW_CATEGORY) return 'wd';
+            return '';
+        }
+        function savingsBalance(list) {
+            return list.reduce(function (sum, t) {
+                const k = savingsKind(t), amt = parseFloat(t.amount) || 0;
+                return k === 'dep' ? sum + amt : k === 'wd' ? sum - amt : sum;
+            }, 0);
+        }
+        function isReservedCategory(name) { return name === DEPOSIT_CATEGORY || name === WITHDRAW_CATEGORY; }
+        function isExpenseCategory(name) { return name === DEPOSIT_CATEGORY || categories.expense.some(function (c) { return c.name === name; }); }
+        function typeLabel(t) { const k = savingsKind(t); return k === 'dep' ? 'ฝากเงิน' : k === 'wd' ? 'ถอนเงินฝาก' : t.type === 'income' ? 'รายรับ' : 'รายจ่าย'; }
         function isRecurringTransactionPaid(transaction) {
             return !!(transaction && String(transaction.note || '').endsWith(RECURRING_PAID_MARKER));
         }
@@ -3598,7 +3628,8 @@
                 '<span class="balance-strip-op">+</span>' +
                 '<span class="balance-strip-item">' + escHtml(nowLabel) + ' <b class="' + cls(periodNet) + '">' + baht(periodNet) + '</b></span>' +
                 '<span class="balance-strip-op">=</span>' +
-                '<span class="balance-strip-item balance-strip-total">ยอดเงินคงเหลือทั้งหมด <b class="' + cls(total) + '">' + baht(total) + '</b></span>';
+                '<span class="balance-strip-item balance-strip-total">ยอดเงินคงเหลือทั้งหมด <b class="' + cls(total) + '">' + baht(total) + '</b></span>' +
+                '<span class="balance-strip-item"><i class="fas fa-piggy-bank"></i> ยอดเงินฝาก <b>' + baht(savingsBalance(getLedgerTransactions())) + '</b></span>';
         }
 
         // ---------- Dashboard ----------
@@ -3609,6 +3640,7 @@
             let incTotal = 0, expTotal = 0, incMap = {}, expMap = {};
             periodData.forEach(function (t) {
                 const amt = parseFloat(t.amount) || 0;
+                if (savingsKind(t)) return;
                 if (t.type === 'income') {
                     incTotal += amt;
                     incMap[t.category] = (incMap[t.category] || 0) + amt;
@@ -3622,7 +3654,7 @@
             document.getElementById('stat-income').innerText  = fmt(incTotal);
             document.getElementById('stat-expense').innerText = fmt(expTotal);
             // การ์ดคงเหลือ = เฉพาะช่วงที่เลือก; ยอดยกมาและยอดรวมแสดงในแถบสรุปใต้การ์ด
-            const periodNet = incTotal - expTotal;
+            const periodNet = incTotal - expTotal - savingsBalance(periodData);
             const isYear = currentFilter.month === 'all';
             document.getElementById('stat-balance').innerText = (periodNet < 0 ? '-' : '') + fmt(Math.abs(periodNet));
             document.getElementById('stat-balance-label').innerText = isYear ? 'คงเหลือทั้งปี' : 'คงเหลือเดือนนี้';
@@ -3957,9 +3989,10 @@
             getLedgerTransactions().forEach(function (t) {
                 const d = parseDate(t.date); if (!d) return;
                 const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-                if (!map[key]) map[key] = { y: d.getFullYear(), m: d.getMonth() + 1, inc: 0, exp: 0, count: 0 };
+                if (!map[key]) map[key] = { y: d.getFullYear(), m: d.getMonth() + 1, inc: 0, exp: 0, save: 0, count: 0 };
                 const amt = parseFloat(t.amount) || 0;
-                if (t.type === 'income') map[key].inc += amt; else map[key].exp += amt;
+                if (savingsKind(t)) map[key].save += savingsBalance([t]);
+                else if (t.type === 'income') map[key].inc += amt; else map[key].exp += amt;
                 map[key].count++;
             });
 
@@ -3970,13 +4003,13 @@
             let running = 0;
             const rows = keys.map(function (k) {
                 const it = map[k];
-                running += (it.inc - it.exp);
+                running += (it.inc - it.exp - it.save);
                 return { it: it, running: running };
             }).reverse();
 
             rows.forEach(function (r) {
                 const it = r.it;
-                const net = it.inc - it.exp;
+                const net = it.inc - it.exp - it.save;
                 const active = (currentFilter.year === it.y && currentFilter.month === it.m);
                 const tr = document.createElement('tr');
                 tr.className = 'cursor-pointer transition ' + (active ? 'bg-pink-50' : 'hover:bg-pink-50/50');
@@ -4040,7 +4073,7 @@
 
             let data = getPeriodTransactions().filter(function (t) {
                 if (!isNaN(recordNumber) && getTransactionSequenceNumber(t) !== recordNumber) return false;
-                if (type !== 'all' && t.type !== type) return false;
+                if (type !== 'all' && (t.type !== type || savingsKind(t))) return false;
                 if (cat !== 'all' && t.category !== cat) return false;
                 if (from && t.date < from) return false;
                 if (to && t.date > to) return false;
@@ -4080,8 +4113,8 @@
             renderHistoryTable();
         }
         // แถบสรุป รายรับ | รายจ่าย | คงเหลือ + แถบสัดส่วน (ใช้ร่วมกันทั้งประวัติรายการและรายงาน)
-        function buildFsumHtml(inc, exp, incN, expN) {
-            const bal = inc - exp;
+        function buildFsumHtml(inc, exp, incN, expN, saved) {
+            const bal = inc - exp - (saved || 0);
             const countTag = function (n) { return n == null ? '' : '<span class="fsum-n">' + n.toLocaleString('th-TH') + ' รายการ</span>'; };
             // สัดส่วนรายจ่ายเทียบรายรับ (แถบเต็มเมื่อใช้เกินหรือไม่มีรายรับ)
             let pct = 0, barClass = '', leftText = '', rightText = '';
@@ -4109,11 +4142,12 @@
             let inc = 0, exp = 0;
             filteredHistoryData.forEach(function (t) {
                 const amt = parseFloat(t.amount) || 0;
+                if (savingsKind(t)) return;
                 if (t.type === 'income') inc += amt; else exp += amt;
             });
             const count = filteredHistoryData.length;
             document.getElementById('historyCountLabel').innerText = '· ' + count + ' รายการ';
-            document.getElementById('filterSummary').innerHTML = buildFsumHtml(inc, exp);
+            document.getElementById('filterSummary').innerHTML = buildFsumHtml(inc, exp, null, null, savingsBalance(filteredHistoryData));
         }
 
         function renderHistoryTable() {
@@ -4142,7 +4176,12 @@
                 const recordNumber = getTransactionSequenceNumber(t);
                 const canManage = isCurrentMonthTransaction(t);
                 const isInc = t.type === 'income';
-                const badge = isInc
+                const kind = savingsKind(t);
+                const badge = kind === 'dep'
+                    ? '<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold whitespace-nowrap border border-blue-200"><i class="fas fa-piggy-bank"></i> ฝาก</span>'
+                    : kind === 'wd'
+                    ? '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold whitespace-nowrap border border-amber-200"><i class="fas fa-hand-holding-dollar"></i> ถอน</span>'
+                    : isInc
                     ? '<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap border border-green-200"><i class="fas fa-arrow-down"></i> รับ</span>'
                     : '<span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap border border-red-200"><i class="fas fa-arrow-up"></i> จ่าย</span>';
 
@@ -4267,10 +4306,11 @@
                         '<div class="grid grid-cols-2 gap-3">' +
                             '<div><label class="block text-xs font-semibold text-gray-600 mb-1"><i class="fas fa-right-left" style="color:#6366f1"></i> ประเภท</label>' +
                             '<select id="swal-type" class="inp" onchange="swalEditTypeChanged()">' +
+                                (savingsKind(t) ? '<option value="' + t.type + '">' + typeLabel(t) + '</option>' :
                                 '<option value="income"' + (t.type === 'income' ? ' selected' : '') + '>รายรับ</option>' +
-                                '<option value="expense"' + (t.type === 'expense' ? ' selected' : '') + '>รายจ่าย</option>' +
+                                '<option value="expense"' + (t.type === 'expense' ? ' selected' : '') + '>รายจ่าย</option>') +
                             '</select></div>' +
-                            '<div><label class="block text-xs font-semibold text-gray-600 mb-1"><i class="fas fa-tags" style="color:#8b5cf6"></i> หมวดหมู่</label><select id="swal-category" class="inp">' + buildCategoryOptions(t.type, t.category) + '</select></div>' +
+                            '<div><label class="block text-xs font-semibold text-gray-600 mb-1"><i class="fas fa-tags" style="color:#8b5cf6"></i> หมวดหมู่</label><select id="swal-category" class="inp">' + (savingsKind(t) ? '<option value="' + escHtml(t.category) + '">' + escHtml(t.category) + '</option>' : buildCategoryOptions(t.type, t.category) ) + '</select></div>' +
                         '</div>' +
                         '<div class="grid grid-cols-2 gap-3">' +
                             '<div><label class="block text-xs font-semibold text-gray-600 mb-1"><i class="fas fa-calendar-days" style="color:#3b82f6"></i> วันที่</label><input type="date" id="swal-date" class="inp" min="' + monthBounds.start + '" max="' + monthBounds.end + '" value="' + escHtml(t.date) + '"></div>' +
@@ -4363,6 +4403,29 @@
 
         // ---------- ฟอร์มบันทึกรายการ ----------
         // keepSelection = true: ใช้ตอนรีเฟรชข้อมูล/แก้หมวดหมู่ เพื่อคงหมวดที่เลือกและข้อมูลที่กรอกค้างไว้
+        function getEntryKind() { const el = document.getElementById('inputKind'); return el ? el.value : ''; }
+        function handleKindChange() {
+            const kind = getEntryKind();
+            document.getElementById(kind === 'income' || kind === 'wd' ? 'ef-t-income' : 'ef-t-expense').checked = true;
+            updateCategoriesDropdown();
+        }
+        // ยอดเงินฝาก และเงินคงเหลือที่ยังฝากได้ (รวมรายการที่เตรียมบันทึกไว้)
+        function savingsAvailable() {
+            const list = getLedgerTransactions().concat(stagedTransactions);
+            const cash = list.reduce(function (sum, t) { const a = parseFloat(t.amount) || 0; return sum + (t.type === 'income' ? a : -a); }, 0);
+            return { saved: Math.round(savingsBalance(list) * 100) / 100, cash: Math.round(cash * 100) / 100 };
+        }
+        function updateSavingsUi() {
+            const kind = getEntryKind();
+            const isSavings = kind === 'dep' || kind === 'wd';
+            const hint = document.getElementById('savingsHint');
+            hint.classList.toggle('hidden', !isSavings);
+            if (isSavings) {
+                const v = savingsAvailable();
+                hint.textContent = 'ยอดเงินฝาก ' + fmt(v.saved) + ' บาท' + (kind === 'dep' ? ' · ฝากได้อีก ' + fmt(Math.max(0, v.cash)) + ' บาท' : '');
+            }
+            document.getElementById('inputCategory').closest('.ef-row2 > div').classList.toggle('hidden', isSavings);
+        }
         function updateCategoriesDropdown(keepSelection) {
             const typeEl = document.querySelector('input[name="type"]:checked');
             if (!typeEl) return;
@@ -4371,16 +4434,19 @@
             const previous = select.value;
             const sameType = select.dataset.type === type;
             select.innerHTML = '';
-            (categories[type] || []).forEach(function (catObj) {
+            const kind = getEntryKind();
+            const list = kind === 'dep' ? [{ name: DEPOSIT_CATEGORY }] : kind === 'wd' ? [{ name: WITHDRAW_CATEGORY }] : (categories[type] || []);
+            list.forEach(function (catObj) {
                 const opt = document.createElement('option');
                 opt.value = catObj.name; opt.innerText = catObj.name;
                 select.appendChild(opt);
             });
             select.dataset.type = type;
             const canRestore = keepSelection === true && sameType && previous &&
-                (categories[type] || []).some(function (c) { return c.name === previous; });
+                list.some(function (c) { return c.name === previous; });
             if (canRestore) select.value = previous;
             handleCategoryChange(canRestore);
+            updateSavingsUi();
         }
 
         function renderCatPreview(catObj, name) {
@@ -4494,6 +4560,14 @@
             if (category === 'สินเชื่อ, ค่าอินเตอร์เน็ต') {
                 const sp = document.getElementById('inputSpecialDetail').value;
                 detail = (sp === 'อื่นๆ') ? document.getElementById('inputOtherDetail').value : sp;
+            }
+            const kind = getEntryKind();
+            if (kind === 'dep' || kind === 'wd') {
+                const amt = Number(document.getElementById('inputAmount').value);
+                const v = savingsAvailable();
+                if (!(amt > 0)) return Swal.fire('แจ้งเตือน', 'กรุณาระบุจำนวนเงินมากกว่า 0', 'warning');
+                if (kind === 'dep' && amt > v.cash) return Swal.fire('เงินคงเหลือไม่พอ', 'ฝากได้ไม่เกิน ' + fmt(Math.max(0, v.cash)) + ' บาท', 'warning');
+                if (kind === 'wd' && amt > v.saved) return Swal.fire('ยอดเงินฝากไม่พอ', 'ถอนได้ไม่เกิน ' + fmt(Math.max(0, v.saved)) + ' บาท', 'warning');
             }
             stagedTransactions.push({
                 type: type, date: date,
@@ -4819,7 +4893,17 @@
         function populateRecurringCategoryOptions(selected) {
             const select = document.getElementById('recurringCategory');
             const previous = selected || select.value;
+            const typeSelect = document.getElementById('recurringType');
+            if (selected) typeSelect.value = selected === DEPOSIT_CATEGORY ? 'dep' : 'expense';
+            const isDeposit = typeSelect.value === 'dep';
+            select.closest('label').classList.toggle('hidden', isDeposit);
             select.innerHTML = '';
+            if (isDeposit) {
+                select.disabled = false;
+                select.innerHTML = '<option value="' + DEPOSIT_CATEGORY + '">' + DEPOSIT_CATEGORY + '</option>';
+                updateRecurringNameOptions();
+                return;
+            }
             if (!categories.expense.length) {
                 select.innerHTML = '<option value="">เพิ่มหมวดหมู่รายจ่ายก่อน</option>';
                 select.disabled = true;
@@ -5402,7 +5486,7 @@
                             if (entry.transactionId) continue;
                             const template = recurringExpenses.find(function (item) { return item.id === entry.templateId; });
                             if (!template) throw new Error('ไม่พบแม่แบบของ “' + entry.name + '”');
-                            if (!categories.expense.some(function (category) { return category.name === template.category; })) throw new Error('หมวดหมู่ของ “' + template.name + '” ไม่พร้อมใช้งาน แก้ไขแม่แบบก่อน');
+                            if (!isExpenseCategory(template.category)) throw new Error('หมวดหมู่ของ “' + template.name + '” ไม่พร้อมใช้งาน แก้ไขแม่แบบก่อน');
                             const { data, error } = await supabaseClient.from('finance_transactions').insert({
                                 user_id: userId, type: 'expense', transaction_date: getRecurringTransactionDate(template.due_day, period.year, period.month),
                                 amount: Number(template.amount), category: template.category, detail: template.detail || '',
@@ -5841,7 +5925,7 @@
 
         function resetRecurringExpenseForm() {
             document.getElementById('recurringExpenseForm').reset();
-            updateRecurringNameOptions();
+            populateRecurringCategoryOptions();
             document.getElementById('recurringEditId').value = '';
             document.getElementById('recurringEditTxId').value = '';
             setRecurringDueDate(null);
@@ -5867,7 +5951,7 @@
             const amount = Number(document.getElementById('recurringAmount').value);
             const detail = document.getElementById('recurringDetail').value.trim();
             if (!recurringDueDate) return Swal.fire('เลือกวันครบกำหนด', 'กรุณาเลือกวันที่ครบกำหนดจากปฏิทินก่อนบันทึก', 'warning');
-            if (!category || !categories.expense.some(function (item) { return item.name === category; })) {
+            if (!category || !isExpenseCategory(category)) {
                 return Swal.fire('เลือกหมวดหมู่รายจ่าย', 'กรุณาเพิ่มหรือเลือกหมวดหมู่รายจ่ายก่อนบันทึก', 'warning');
             }
             if (!name || !(amount > 0)) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกชื่อรายการและจำนวนเงิน', 'warning');
@@ -5907,7 +5991,7 @@
                 due: recurringDueDate ? new Date(recurringDueDate.getTime()) : null
             };
             if (!data.due) { Swal.fire('เลือกวันครบกำหนด', 'กรุณาเลือกวันที่ครบกำหนดจากปฏิทินก่อนบันทึก', 'warning'); return null; }
-            if (!data.category || !categories.expense.some(function (item) { return item.name === data.category; })) {
+            if (!data.category || !isExpenseCategory(data.category)) {
                 Swal.fire('เลือกหมวดหมู่รายจ่าย', 'กรุณาเพิ่มหรือเลือกหมวดหมู่รายจ่ายก่อนบันทึก', 'warning'); return null;
             }
             if (!data.name || !(data.amount > 0)) { Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกชื่อรายการและจำนวนเงิน', 'warning'); return null; }
@@ -6025,7 +6109,7 @@
                         '<div class="grid grid-cols-2 gap-3">' +
                             '<div>' + label('fa-right-left', '#6366f1', 'ประเภท') + '<select class="inp" disabled style="opacity:.7"><option>' + (isRecurring ? 'รายจ่ายประจำ' : 'รายจ่ายไม่ประจำ') + '</option></select></div>' +
                             '<div>' + label('fa-tags', '#8b5cf6', 'หมวดหมู่') + '<select id="swal-category" class="inp">' +
-                                categories.expense.map(function (c) { return '<option value="' + escHtml(c.name) + '"' + (c.name === item.category ? ' selected' : '') + '>' + escHtml(c.name) + '</option>'; }).join('') +
+                                (item.category === DEPOSIT_CATEGORY ? [{ name: DEPOSIT_CATEGORY }] : categories.expense).map(function (c) { return '<option value="' + escHtml(c.name) + '"' + (c.name === item.category ? ' selected' : '') + '>' + escHtml(c.name) + '</option>'; }).join('') +
                             '</select></div>' +
                         '</div>' +
                         '<div class="grid grid-cols-2 gap-3">' +
@@ -6120,7 +6204,7 @@
             if (!row.due_day) {
                 return Swal.fire('เลือกวันครบกำหนด', 'กรุณาเลือกวันที่ครบกำหนดจากปฏิทินก่อนบันทึกแม่แบบ', 'warning');
             }
-            if (!row.category || !categories.expense.some(function (category) { return category.name === row.category; })) {
+            if (!row.category || !isExpenseCategory(row.category)) {
                 return Swal.fire('เลือกหมวดหมู่รายจ่าย', 'กรุณาเพิ่มหรือเลือกหมวดหมู่รายจ่ายก่อนบันทึกแม่แบบ', 'warning');
             }
             Swal.fire({ title: 'กำลังบันทึกแม่แบบ...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
@@ -6184,7 +6268,7 @@
         async function addRecurringExpenseToMonth(id, options) {
             const template = recurringExpenses.find(function (item) { return item.id === id; });
             if (!template) return;
-            if (!categories.expense.some(function (category) { return category.name === template.category; })) {
+            if (!isExpenseCategory(template.category)) {
                 return Swal.fire('หมวดหมู่ไม่พร้อมใช้งาน', 'แก้ไขแม่แบบนี้แล้วเลือกหมวดหมู่รายจ่ายที่มีอยู่ก่อน', 'warning');
             }
             const period = currentMonthPeriod();
@@ -6220,6 +6304,7 @@
             const icon = picker[type].icon, color = picker[type].color;
 
             if (!val) return Swal.fire('แจ้งเตือน', 'กรุณาระบุชื่อหมวดหมู่', 'warning');
+            if (isReservedCategory(val)) return Swal.fire('แจ้งเตือน', 'ชื่อนี้ใช้กับระบบเงินฝากแล้ว', 'warning');
             if (categories[type].find(function (c) { return c.name === val; })) {
                 return Swal.fire('แจ้งเตือน', 'มีชื่อหมวดหมู่นี้อยู่แล้ว', 'warning');
             }
@@ -6326,6 +6411,7 @@
                 cancelButtonText: 'ยกเลิก', reverseButtons: true,
                 preConfirm: function () {
                     const newName = document.getElementById('swal-cat-name').value.trim();
+                    if (isReservedCategory(newName)) { Swal.showValidationMessage('ชื่อนี้ใช้กับระบบเงินฝากแล้ว'); return false; }
                     const newMemos = Array.from(document.querySelectorAll('.swal-memo-input'))
                         .map(function (i) { return i.value.trim(); })
                         .filter(function (v) { return v !== ''; });
@@ -6528,7 +6614,7 @@
             return getLedgerTransactions().filter(function (t) {
                 const d = parseDate(t.date);
                 if (!d || d < range.from || d > range.to) return false;
-                if (type !== 'all' && t.type !== type) return false;
+                if (type !== 'all' && (t.type !== type || savingsKind(t))) return false;
                 if (cat !== 'all' && t.category !== cat) return false;
                 if (kw) {
                     const hay = [t.category, t.detail, getTransactionNoteForDisplay(t), String(t.amount)].join(' ').toLowerCase();
@@ -6542,6 +6628,7 @@
             let inc = 0, exp = 0, incN = 0, expN = 0; const cats = {};
             rows.forEach(function (t) {
                 const amt = parseFloat(t.amount) || 0;
+                if (savingsKind(t)) return;
                 if (t.type === 'income') { inc += amt; incN++; } else { exp += amt; expN++; }
                 const key = t.type + '|' + t.category;
                 if (!cats[key]) cats[key] = { type: t.type, name: t.category || '-', total: 0, count: 0 };
@@ -6674,7 +6761,7 @@
             rows.forEach(function (t) {
                 const d = parseDate(t.date); if (!d) return;
                 const k = range.group === 'month' ? d.getFullYear() + '-' + d.getMonth() : toYMD(d);
-                const i = keys.indexOf(k); if (i === -1) return;
+                const i = keys.indexOf(k); if (i === -1 || savingsKind(t)) return;
                 if (t.type === 'income') inc[i] += parseFloat(t.amount) || 0; else exp[i] += parseFloat(t.amount) || 0;
             });
             let acc = 0; const net = inc.map(function (v, i) { acc += v - exp[i]; return acc; });
@@ -6806,7 +6893,7 @@
             const list = showAll ? rows : rows.slice((reportState.page - 1) * REPORT_PAGE_SIZE, reportState.page * REPORT_PAGE_SIZE);
             const sm = reportState.summary || summarizeReport(rows);
             document.getElementById('rptCountLabel').innerText = '· ' + rows.length.toLocaleString('th-TH') + ' รายการ';
-            document.getElementById('rptTxSummary').innerHTML = buildFsumHtml(sm.inc, sm.exp, sm.incN, sm.expN);
+            document.getElementById('rptTxSummary').innerHTML = buildFsumHtml(sm.inc, sm.exp, sm.incN, sm.expN, savingsBalance(rows));
             document.getElementById('rptEmpty').classList.toggle('hidden', rows.length > 0);
             document.getElementById('rptPager').classList.toggle('hidden', rows.length <= REPORT_PAGE_SIZE);
             document.getElementById('rptPageInfo').innerText = 'หน้า ' + reportState.page + ' / ' + pages;
@@ -6815,7 +6902,7 @@
                 const note = getTransactionNoteForDisplay(t);
                 const detail = reportLabel([t.detail, note].filter(Boolean).join(' · '));
                 return '<tr><td class="p-3 whitespace-nowrap">' + escHtml(formatThaiDate(t.date)) + '</td>' +
-                    '<td class="p-3"><span class="rpt-chip rpt-chip--' + (isInc ? 'income' : 'expense') + '">' + (isInc ? 'รายรับ' : 'รายจ่าย') + '</span></td>' +
+                    '<td class="p-3"><span class="rpt-chip rpt-chip--' + (isInc ? 'income' : 'expense') + '">' + typeLabel(t) + '</span></td>' +
                     '<td class="p-3">' + escHtml(reportLabel(t.category) || '-') + '</td>' +
                     '<td class="p-3">' + (detail ? escHtml(detail) : '<span class="text-gray-400">-</span>') + '</td>' +
                     '<td class="p-3 text-right font-semibold whitespace-nowrap ' + (isInc ? 'text-emerald-600' : 'text-rose-600') + '">' + (isInc ? '+' : '-') + reportMoney(parseFloat(t.amount) || 0) + '</td></tr>';
@@ -6864,7 +6951,7 @@
         function reportRowsForExport() {
             return reportState.rows.map(function (t) {
                 const amt = parseFloat(t.amount) || 0;
-                return { 'วันที่': formatThaiDate(t.date), 'ประเภท': t.type === 'income' ? 'รายรับ' : 'รายจ่าย', 'หมวดหมู่': stripExportIcons(t.category), 'รายละเอียด': stripExportIcons(t.detail), 'บันทึกช่วยจำ': stripExportIcons(getTransactionNoteForDisplay(t)) || '', 'จำนวนเงิน': t.type === 'income' ? amt : -amt };
+                return { 'วันที่': formatThaiDate(t.date), 'ประเภท': typeLabel(t), 'หมวดหมู่': stripExportIcons(t.category), 'รายละเอียด': stripExportIcons(t.detail), 'บันทึกช่วยจำ': stripExportIcons(getTransactionNoteForDisplay(t)) || '', 'จำนวนเงิน': t.type === 'income' ? amt : -amt };
             });
         }
 
