@@ -3544,11 +3544,10 @@
         }
         function chooseAddKind(kind) {
             closeAddMenu();
-            if (kind !== 'expense') return openSavingsModal(kind);
-            closeSavingsModal(); switchTab('add');
+            return openSavingsModal(kind);
             document.getElementById('inputKind').value = kind; handleKindChange();
         }
-        // ---------- ป๊อปอัพรายรับ/ฝาก/ถอน: ย้ายการ์ดฟอร์มเดิมมาแสดงกลางจอ แล้วย้ายกลับเมื่อปิด ----------
+        // ---------- ป๊อปอัพรายรับ/รายจ่าย/ฝาก/ถอน: ย้ายการ์ดฟอร์มเดิมมาแสดงกลางจอ แล้วย้ายกลับเมื่อปิด ----------
         let savingsModalState = null;
         function openSavingsModal(kind) {
             const amount = document.getElementById('inputAmount'), note = document.getElementById('inputNote');
@@ -3562,15 +3561,15 @@
                 overlay.addEventListener('click', function (e) { if (e.target === overlay) closeSavingsModal(); });
                 overlay.querySelector('.sm-close').addEventListener('click', closeSavingsModal);
                 savingsModalState = { card: card, marker: marker, overlay: overlay, kind: getEntryKind(), amount: amount.value, note: note.value };
-                // รายรับ: ย้ายการ์ด "เตรียมบันทึก" มาแสดงใต้ฟอร์ม เพื่อบันทึกหลายรายการพร้อมกันได้
-                if (kind === 'income') {
+                // รายรับ/รายจ่าย: ย้ายการ์ด "เตรียมบันทึก" มาแสดงใต้ฟอร์ม เพื่อบันทึกหลายรายการพร้อมกันได้
+                if (kind === 'income' || kind === 'expense') {
                     const list = document.getElementById('stagedListContainer').parentElement;
                     const listMarker = document.createComment('stagedCard');
                     list.replaceWith(listMarker);
                     savingsModalState.list = list; savingsModalState.listMarker = listMarker;
                 }
                 // ในป๊อปอัพ ย้ายบันทึกช่วยจำมาอยู่แถวเดียวกับวันที่
-                if (kind !== 'income') {
+                if (kind === 'dep' || kind === 'wd') {
                     const noteBox = note.closest('.field-wrap').parentElement;
                     const noteMarker = document.createComment('noteBox');
                     noteBox.replaceWith(noteMarker);
@@ -3590,6 +3589,7 @@
             renderStagedList();
         }
         function addIncomeToList() {
+            if (document.getElementById('btnStageForm').disabled) return;
             if (!document.getElementById('addForm').reportValidity()) return;
             if (!(Number(document.getElementById('inputAmount').value) > 0)) return Swal.fire('แจ้งเตือน', 'กรุณาระบุจำนวนเงินมากกว่า 0', 'warning');
             stageTransaction({ preventDefault: function () {} }, true);
@@ -4627,11 +4627,11 @@
             hint.classList.toggle('hidden', !isSavings);
             hint.closest('.ef-hero').classList.toggle('is-savings', isSavings);
             const btn = document.getElementById('btnStageForm');
-            const inIncomePopup = kind === 'income' && !!savingsModalState;
+            const inIncomePopup = !isSavings && !!savingsModalState; // ป๊อปอัพรายรับ/รายจ่าย
             const saveNow = isSavings || (inIncomePopup && stagedTransactions.length === 0);
             document.getElementById('btnAddMore').style.display = inIncomePopup && saveNow ? '' : 'none';
             btn.innerHTML = '<span class="ico-badge" style="background:#22c55e"><i class="fas ' + (saveNow ? 'fa-cloud-arrow-up' : 'fa-plus') + '"></i></span> ' +
-                (kind === 'dep' ? 'บันทึกฝากเงิน' : kind === 'wd' ? 'บันทึกถอนเงิน' : saveNow ? 'บันทึกรายรับ' : 'เพิ่มลงรายการเตรียมบันทึก');
+                (kind === 'dep' ? 'บันทึกฝากเงิน' : kind === 'wd' ? 'บันทึกถอนเงิน' : saveNow ? (kind === 'income' ? 'บันทึกรายรับ' : 'บันทึกรายจ่าย') : 'เพิ่มลงรายการเตรียมบันทึก');
             if (isSavings) { btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); }
             if (isSavings) {
                 const v = savingsAvailable();
@@ -4786,11 +4786,11 @@
                 return saveSavingsNow({ type: type, date: date, amount: amt, category: category,
                     note: document.getElementById('inputNote').value });
             }
-            // รายรับในป๊อปอัพ: บันทึกลงระบบทันที
-            if (kind === 'income' && savingsModalState && !addToList && stagedTransactions.length === 0) {
+            // รายรับ/รายจ่ายในป๊อปอัพ: บันทึกลงระบบทันที
+            if (savingsModalState && !addToList && stagedTransactions.length === 0) {
                 const amt = Number(document.getElementById('inputAmount').value);
                 if (!(amt > 0)) return Swal.fire('แจ้งเตือน', 'กรุณาระบุจำนวนเงินมากกว่า 0', 'warning');
-                return saveSavingsNow({ type: type, date: date, amount: amt, category: category,
+                return saveSavingsNow({ type: type, date: date, amount: amt, category: category, detail: detail,
                     note: document.getElementById('inputNote').value });
             }
             stagedTransactions.push({
@@ -4822,7 +4822,7 @@
             try {
                 const userId = requireSignedInUser();
                 const { error } = await supabaseClient.from('finance_transactions').insert([{ user_id: userId, type: item.type,
-                    transaction_date: item.date, amount: item.amount, category: item.category, detail: '', note: item.note || '' }]);
+                    transaction_date: item.date, amount: item.amount, category: item.category, detail: item.detail || '', note: item.note || '' }]);
                 if (error) throw getSupabaseError(error, 'บันทึกรายการไม่สำเร็จ');
                 const keptKind = getEntryKind();
                 document.getElementById('addForm').reset();
