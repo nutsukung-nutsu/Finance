@@ -1416,10 +1416,10 @@
         }
         #savingsModal { position:fixed; inset:0; z-index:1000; display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 14px; background:rgba(8,20,40,.28); }
         #savingsModal .sm-box { position:relative; width:100%; max-width:600px; margin:auto 0; }
-        #savingsModal .sm-box > div:last-child { background:#fff; height:auto; border-radius:24px; box-shadow:0 24px 60px -12px rgba(0,0,0,.45); }
+        #savingsModal .sm-box > div { background:#fff; height:auto; border-radius:24px; box-shadow:0 24px 60px -12px rgba(0,0,0,.45); }
         #savingsModal .field-label { color:#0f2942; }
         #savingsModal #inputDateThai { color:#334155; }
-        body:not(.theme-light) #savingsModal .sm-box > div:last-child { background:#101e3a; border-color:#344978; color:#e7edff; }
+        body:not(.theme-light) #savingsModal .sm-box > div { background:#101e3a; border-color:#344978; color:#e7edff; }
         body:not(.theme-light) #savingsModal .field-label, body:not(.theme-light) #savingsModal #inputDateThai { color:#e7edff; }
         #savingsModal h2 .ico-badge i { color:#fff; -webkit-text-fill-color:#fff; }
         #savingsModal #addForm .is-savings .ef-bubble { white-space:nowrap; font-size:.72rem; padding-left:4px; padding-right:4px; }
@@ -1431,6 +1431,11 @@
             #savingsModal .field-wrap .field-ico { left:10px; }
         }
         @media (max-width:520px) { #savingsModal:not(.is-sv) #addForm .ef-hero { padding-top:54px; } }
+        #savingsModal .sm-box > div + div { margin-top:12px; }
+        #savingsModal #stagedListContainer { flex:none; min-height:0; max-height:260px; }
+        #savingsModal #stagedCount { -webkit-text-fill-color:#be185d; color:#be185d; }
+        @media (max-width:520px) { #savingsModal #btnSubmitBatch { font-size:.85rem; } }
+        .sm-addmore { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:16px; border:2px solid #0b8a76; background:#fff; color:#0b8a76; font-weight:800; }
         #savingsModal .sm-close { position:absolute; top:12px; right:12px; z-index:5; width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#334155; font-size:1.2rem; display:flex; align-items:center; justify-content:center; }
         /* ฝาก/ถอน: กล่องขาวด้านซ้าย (ข้อความ + ยอด) ช่องกรอกจำนวนเงินด้านขวา */
         #addForm .ef-hero.is-savings { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); grid-template-rows:auto auto; align-content:center; align-items:stretch; column-gap:14px; row-gap:0; padding:14px; }
@@ -2129,6 +2134,9 @@
 
                             <button type="submit" id="btnStageForm" class="ef-submit">
                                 <span class="ico-badge" style="background:#22c55e"><i class="fas fa-plus"></i></span> เพิ่มลงรายการเตรียมบันทึก
+                            </button>
+                            <button type="button" id="btnAddMore" class="sm-addmore" style="display:none" onclick="addIncomeToList()">
+                                <i class="fas fa-layer-group"></i> บันทึกพร้อมกันหลายรายการ
                             </button>
                         </form>
                     </div>
@@ -3554,6 +3562,13 @@
                 overlay.addEventListener('click', function (e) { if (e.target === overlay) closeSavingsModal(); });
                 overlay.querySelector('.sm-close').addEventListener('click', closeSavingsModal);
                 savingsModalState = { card: card, marker: marker, overlay: overlay, kind: getEntryKind(), amount: amount.value, note: note.value };
+                // รายรับ: ย้ายการ์ด "เตรียมบันทึก" มาแสดงใต้ฟอร์ม เพื่อบันทึกหลายรายการพร้อมกันได้
+                if (kind === 'income') {
+                    const list = document.getElementById('stagedListContainer').parentElement;
+                    const listMarker = document.createComment('stagedCard');
+                    list.replaceWith(listMarker);
+                    savingsModalState.list = list; savingsModalState.listMarker = listMarker;
+                }
                 // ในป๊อปอัพ ย้ายบันทึกช่วยจำมาอยู่แถวเดียวกับวันที่
                 if (kind !== 'income') {
                     const noteBox = note.closest('.field-wrap').parentElement;
@@ -3566,16 +3581,24 @@
                 }
                 card.replaceWith(marker);
                 overlay.querySelector('.sm-box').appendChild(card);
+                if (savingsModalState.list) overlay.querySelector('.sm-box').appendChild(savingsModalState.list);
                 document.body.appendChild(overlay);
                 document.body.style.overflow = 'hidden';
             }
             amount.value = '';
             document.getElementById('inputKind').value = kind; handleKindChange();
+            renderStagedList();
+        }
+        function addIncomeToList() {
+            if (!document.getElementById('addForm').reportValidity()) return;
+            if (!(Number(document.getElementById('inputAmount').value) > 0)) return Swal.fire('แจ้งเตือน', 'กรุณาระบุจำนวนเงินมากกว่า 0', 'warning');
+            stageTransaction({ preventDefault: function () {} }, true);
         }
         function closeSavingsModal() {
             const m = savingsModalState;
             if (!m) return;
             savingsModalState = null;
+            if (m.list) { m.list.style.display = ''; m.listMarker.replaceWith(m.list); }
             if (m.noteBox) {
                 m.noteMarker.replaceWith(m.noteBox);
                 document.getElementById('inputNote').placeholder = m.placeholder;
@@ -4604,7 +4627,9 @@
             hint.classList.toggle('hidden', !isSavings);
             hint.closest('.ef-hero').classList.toggle('is-savings', isSavings);
             const btn = document.getElementById('btnStageForm');
-            const saveNow = isSavings || (kind === 'income' && !!savingsModalState);
+            const inIncomePopup = kind === 'income' && !!savingsModalState;
+            const saveNow = isSavings || (inIncomePopup && stagedTransactions.length === 0);
+            document.getElementById('btnAddMore').style.display = inIncomePopup && saveNow ? '' : 'none';
             btn.innerHTML = '<span class="ico-badge" style="background:#22c55e"><i class="fas ' + (saveNow ? 'fa-cloud-arrow-up' : 'fa-plus') + '"></i></span> ' +
                 (kind === 'dep' ? 'บันทึกฝากเงิน' : kind === 'wd' ? 'บันทึกถอนเงิน' : saveNow ? 'บันทึกรายรับ' : 'เพิ่มลงรายการเตรียมบันทึก');
             if (isSavings) { btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); }
@@ -4741,7 +4766,7 @@
             }
         }
 
-        function stageTransaction(e) {
+        function stageTransaction(e, addToList) {
             e.preventDefault();
             const type = document.querySelector('input[name="type"]:checked').value;
             const date = document.getElementById('inputDate').value;
@@ -4762,7 +4787,7 @@
                     note: document.getElementById('inputNote').value });
             }
             // รายรับในป๊อปอัพ: บันทึกลงระบบทันที
-            if (kind === 'income' && savingsModalState) {
+            if (kind === 'income' && savingsModalState && !addToList && stagedTransactions.length === 0) {
                 const amt = Number(document.getElementById('inputAmount').value);
                 if (!(amt > 0)) return Swal.fire('แจ้งเตือน', 'กรุณาระบุจำนวนเงินมากกว่า 0', 'warning');
                 return saveSavingsNow({ type: type, date: date, amount: amt, category: category,
@@ -4816,6 +4841,10 @@
             const btnSubmit = document.getElementById('btnSubmitBatch');
             document.getElementById('stagedCount').innerText = stagedTransactions.length + ' รายการ';
             ul.innerHTML = '';
+            if (savingsModalState && savingsModalState.list) {
+                savingsModalState.list.style.display = stagedTransactions.length ? '' : 'none';
+                updateSavingsUi();
+            }
 
             if (stagedTransactions.length === 0) {
                 document.getElementById('stagedEmpty').classList.remove('hidden');
@@ -4848,6 +4877,12 @@
 
         async function submitBatchToServer() {
             if (stagedTransactions.length === 0) return;
+            const inPopup = !!(savingsModalState && savingsModalState.list);
+            if (inPopup && Number(document.getElementById('inputAmount').value) > 0) {
+                const ask = await Swal.fire({ title: 'ยังมีจำนวนเงินที่ไม่ได้เพิ่ม', text: 'จำนวนในช่องกรอกจะไม่ถูกบันทึก', icon: 'warning',
+                    showCancelButton: true, confirmButtonText: 'บันทึกเฉพาะในรายการ', cancelButtonText: 'กลับไปเพิ่มก่อน' });
+                if (!ask.isConfirmed) return;
+            }
             Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
             try {
                 const userId = requireSignedInUser();
@@ -4859,7 +4894,7 @@
                 if (error) throw getSupabaseError(error, 'บันทึกรายการไม่สำเร็จ');
                 Swal.fire({ title: 'บันทึกสำเร็จ!', text: 'เพิ่มรายการลงฐานข้อมูลเรียบร้อย', icon: 'success', timer: 1600, showConfirmButton: false });
                 stagedTransactions = [];
-                renderStagedList(); await loadServerData();
+                renderStagedList(); if (inPopup) closeSavingsModal(); await loadServerData();
             } catch (error) { Swal.fire('บันทึกไม่สำเร็จ', error.message || 'กรุณาตรวจสอบการเชื่อมต่อ Supabase', 'error'); }
         }
 
