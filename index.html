@@ -571,6 +571,7 @@
         #appMain .sum4 .sv-key { display:inline-block; width:10px; height:10px; margin-right:5px; border:1px solid #fff; border-radius:2px; background:#831843; }
         #appMain .sum4 .sv-key.is-out { background:#fff; }
         #appMain .sum4 .sv-total { font-size:12.5px; font-weight:600; opacity:.95; }
+        .ra-done { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border:1px solid #9fd3dc; border-radius:10px; background:#fff; color:#0f4c5c; font-size:12.5px; font-weight:700; white-space:nowrap; cursor:pointer; }
         /* ปุ่ม "จัดการ ▾" + เมนู dropdown */
         .ra-dd { display:inline-block; }
         .ra-dd-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border:1px solid #cfe3ea; border-radius:10px; background:#fff; color:#0f4c5c; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s; }
@@ -5515,7 +5516,7 @@
                     periodCell + '<td class="py-3 px-2 whitespace-nowrap text-gray-600 text-center">' + formatThaiDate(dueDate) + '</td>' +
                     (!isPaid ? '<td class="py-3 px-2 text-center whitespace-nowrap"><span class="due-countdown ' + dueCountdown.tone + '">' + escHtml(dueCountdown.text) + '</span></td>' : '') +
                     '<td class="py-3 px-2 text-center whitespace-nowrap font-semibold">฿' + fmt(amount) + '</td>' +
-                    '<td class="py-3 pl-2 text-center">' + (isPreview ? '<span class="text-xs text-gray-400 whitespace-nowrap">รอถึงเดือน</span>' : recurringActionsHtml(template, transaction, isPaid, isCurrent && !entry.carried, entryPeriod.period)) + '</td>';
+                    '<td class="py-3 pl-2 text-center">' + (isPreview ? (template.id ? '<button type="button" class="ra-done" data-id="' + escHtml(template.id) + '" onclick="finishRecurringExpense(this.dataset.id)"><i class="fas fa-flag-checkered"></i> ชำระครบแล้ว</button>' : '<span class="text-xs text-gray-400 whitespace-nowrap">รอถึงเดือน</span>') : recurringActionsHtml(template, transaction, isPaid, isCurrent && !entry.carried, entryPeriod.period)) + '</td>';
                 target.appendChild(row);
             });
 
@@ -5616,6 +5617,7 @@
                 add('triggerRecurringProofUpload(' + q(transaction.id) + ')', 'ra-clip', 'fa-paperclip', 'แนบ/เปลี่ยนหลักฐาน');
                 items.push('sep');
                 add('toggleRecurringPaid(' + q(transaction.id) + ')', 'ra-back', 'fa-rotate-left', 'ย้ายกลับรอชำระ');
+                if (template.id) add('finishRecurringExpense(' + q(template.id) + ')', 'ra-his', 'fa-flag-checkered', 'ชำระครบแล้ว (ไม่แสดงอีก)');
             } else {
                 add(transaction ? 'openRecurringPaymentDialog(' + q(transaction.id) + ')' : 'addRecurringExpenseToMonth(' + q(template.id) + ', { openPaymentDialog: true, period: ' + q(periodKey) + ' })', 'ra-pay', 'fa-check', 'ชำระแล้ว');
                 if (transaction) add('openRecurringPaymentProof(' + q(transaction.id) + ')', 'ra-his', 'fa-clock-rotate-left', 'ประวัติการชำระ');
@@ -6693,6 +6695,30 @@
                 renderRecurringExpenses();
                 Swal.fire({ title: 'ลบแม่แบบแล้ว', icon: 'success', timer: 1200, showConfirmButton: false });
             } catch (error) { Swal.fire('ลบไม่สำเร็จ', error.message || 'ไม่สามารถลบแม่แบบได้', 'error'); }
+        }
+
+        // ผ่อน/ชำระครบทุกงวดแล้ว: เอาแม่แบบออก ประวัติการจ่ายยังอยู่ (ธุรกรรมไม่ถูกลบ)
+        async function finishRecurringExpense(id) {
+            const template = recurringExpenses.find(function (item) { return item.id === id; });
+            if (!template) return;
+            const period = currentMonthPeriod();
+            const now = new Date();
+            const thisPeriod = periodOf(now.getFullYear(), now.getMonth() + 1).period;
+            const notSaved = !getRecurringMonthTransaction(id, thisPeriod);
+            const result = await Swal.fire({
+                title: 'ชำระครบแล้ว?',
+                html: '<b>' + escHtml(template.name) + '</b><br>จะไม่แสดงในเดือนถัดไปอีก ประวัติการจ่ายที่บันทึกไว้ยังอยู่' +
+                    (notSaved ? '<br><span style="color:#b91c1c;font-weight:700">เดือนนี้ยังไม่ได้บันทึกจ่ายรายการนี้ ถ้ายืนยัน รายการของเดือนนี้จะหายไปด้วย</span>' : ''),
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#07899b', confirmButtonText: 'ยืนยัน ชำระครบแล้ว', cancelButtonText: 'ยกเลิก'
+            });
+            if (!result.isConfirmed) return;
+            try {
+                const { error } = await supabaseClient.from('finance_recurring_expenses').delete().eq('id', id).eq('user_id', requireSignedInUser());
+                if (error) throw getSupabaseError(error, 'บันทึกไม่สำเร็จ');
+                recurringExpenses = recurringExpenses.filter(function (item) { return item.id !== id; });
+                renderRecurringExpenses();
+                Swal.fire({ title: 'ปิดรายการแล้ว', icon: 'success', timer: 1400, showConfirmButton: false });
+            } catch (error) { Swal.fire('ทำรายการไม่สำเร็จ', error.message || 'กรุณาลองใหม่อีกครั้ง', 'error'); }
         }
 
         async function addRecurringExpenseToMonth(id, options) {
