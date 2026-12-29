@@ -386,7 +386,7 @@
         .recurring-batch-btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(7,137,155,.45); }
         /* รอชำระ | ชำระแล้ว วางคู่กันบนจอกว้าง และสูงเท่ากัน */
         @media (min-width: 1440px) {
-            .grid.recurring-pair { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+            .grid.recurring-pair { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
             .recurring-pair > section { padding: 18px; }
             .recurring-pair table { min-width: 0; }
             .recurring-pair th { white-space: normal; }
@@ -2225,6 +2225,10 @@
                             </button>
                             <div id="duePickerPopover" class="due-picker hidden" role="dialog" aria-label="เลือกวันครบกำหนด"></div>
                         </div>
+                                <label id="recurringDueMonthWrap" class="hidden text-sm font-semibold text-gray-700">ครบกำหนดในเดือน
+                                    <select id="recurringDueMonth" class="inp mt-1" onchange="onDueMonthChanged()"><option value="same">เดือนเดียวกับงวด</option><option value="next">เดือนถัดไป</option></select>
+                                    <span id="recurringDueMonthHint" class="block mt-1 text-xs font-normal text-gray-500"></span>
+                                </label>
                                 <label class="text-sm font-semibold text-gray-700">รายละเอียดเพิ่มเติม (ถ้ามี)
                                     <input id="recurringDetail" class="inp mt-1" maxlength="200" placeholder="เช่น แพ็กเกจ 500 Mbps">
                                 </label>
@@ -2258,7 +2262,7 @@
                                 <button type="button" class="recurring-batch-btn" onclick="openRecurringBatchPaymentDialog()"><i class="fas fa-check mr-1"></i>บันทึกและยืนยันชำระ</button>
                             </div>
                         </div>
-                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left min-w-[720px]"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-1 w-8"><input id="recurringBatchSelectAll" type="checkbox" onchange="toggleRecurringBatchAll(this.checked)" class="h-4 w-4 cursor-pointer" style="accent-color:#07899b" aria-label="เลือกทุกรายการรอชำระ" title="เลือกทั้งหมด"></th><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-center whitespace-nowrap recurring-days-th">จะถึงกำหนดชำระใน (วัน)</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringUnpaidList" class="divide-y divide-gray-100"></tbody></table></div>
+                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left min-w-[720px]"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-1 w-8"><input id="recurringBatchSelectAll" type="checkbox" onchange="toggleRecurringBatchAll(this.checked)" class="h-4 w-4 cursor-pointer" style="accent-color:#07899b" aria-label="เลือกทุกรายการรอชำระ" title="เลือกทั้งหมด"></th><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">งวด (เดือนที่บันทึก)</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-center whitespace-nowrap recurring-days-th">จะถึงกำหนดชำระใน (วัน)</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringUnpaidList" class="divide-y divide-gray-100"></tbody></table></div>
                         <p id="recurringUnpaidEmpty" class="hidden text-center text-sm text-gray-400 py-8">ไม่มีรายการรอชำระ</p>
                         <p class="mt-auto pt-3 text-right text-sm font-bold text-gray-700">รวมทั้งสิ้น <span id="recurringUnpaidTotal">฿0.00 บาท</span></p>
                     </section>
@@ -2267,7 +2271,7 @@
                             <h3 class="text-lg font-bold text-green-800"><i class="fas fa-circle-check mr-1"></i> ชำระแล้ว</h3>
                             <span id="recurringPaidSummary" class="text-sm text-gray-600"></span>
                         </div>
-                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringPaidList" class="divide-y divide-gray-100"></tbody></table></div>
+                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">งวด (เดือนที่บันทึก)</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringPaidList" class="divide-y divide-gray-100"></tbody></table></div>
                         <p id="recurringPaidEmpty" class="hidden my-auto text-center text-sm text-gray-400 py-8">ยังไม่มีรายการชำระแล้ว</p>
                         <p class="mt-auto pt-3 text-right text-sm font-bold text-gray-700">รวมทั้งสิ้น <span id="recurringPaidTotal">฿0.00 บาท</span></p>
                     </section>
@@ -2732,12 +2736,13 @@
             };
             const represented = new Set();
             recurringExpenses.forEach(function (template) {
-                periods.forEach(function (periodDate) {
+                const templatePeriods = template.due_next_month ? [new Date(today.getFullYear(), today.getMonth() - 1, 1)].concat(periods) : periods;
+                templatePeriods.forEach(function (periodDate) {
                     const year = periodDate.getFullYear(), month = periodDate.getMonth() + 1;
                     const period = toYMD(new Date(year, month - 1, 1));
                     const transaction = getRecurringMonthTransaction(template.id, period);
                     if (transaction) represented.add(transaction.id);
-                    const dueDate = transaction && transaction.date ? parseDate(transaction.date) : parseDate(getRecurringTransactionDate(template.due_day, year, month));
+                    const dueDate = transaction && transaction.date ? parseDate(transaction.date) : parseDate(getTemplateDueDate(template, year, month));
                     addReminder(template, transaction, dueDate, period);
                 });
             });
@@ -3155,7 +3160,7 @@
                 const [t, c, r] = await Promise.all([
                     supabaseClient.from('finance_transactions').select('id,type,transaction_date,amount,category,detail,note,recurring_expense_id,recurring_period,created_at').eq('user_id', userId).order('transaction_date', { ascending: false }).order('created_at', { ascending: false }),
                     supabaseClient.from('finance_categories').select('id,type,name,memos,icon,color,sort_order').eq('user_id', userId).order('sort_order', { ascending: true }).order('name', { ascending: true }),
-                    supabaseClient.from('finance_recurring_expenses').select('id,name,category,amount,detail,due_day,created_at').eq('user_id', userId).order('created_at', { ascending: false })
+                    supabaseClient.from('finance_recurring_expenses').select('*').eq('user_id', userId).order('created_at', { ascending: false })
                 ]);
                 if (t.error || c.error || r.error) return;
                 transactions = normalizeTransactions((t.data || []).map(function (row) {
@@ -3164,6 +3169,7 @@
                         recurringExpenseId: row.recurring_expense_id, recurringPeriod: row.recurring_period };
                 }));
                 recurringExpenses = r.data || [];
+                await detectDueNextMonth(recurringExpenses);
                 categories = normalizeCategories({
                     income: (c.data || []).filter(function (x) { return x.type === 'income'; }),
                     expense: (c.data || []).filter(function (x) { return x.type === 'expense'; })
@@ -3706,7 +3712,7 @@
                         .eq('user_id', userId).order('transaction_date', { ascending: false }).order('created_at', { ascending: false }),
                     supabaseClient.from('finance_categories').select('id,type,name,memos,icon,color,sort_order')
                         .eq('user_id', userId).order('sort_order', { ascending: true }).order('name', { ascending: true }),
-                    supabaseClient.from('finance_recurring_expenses').select('id,name,category,amount,detail,due_day,created_at')
+                    supabaseClient.from('finance_recurring_expenses').select('*')
                         .eq('user_id', userId).order('created_at', { ascending: false })
                 ]);
                 if (transactionResult.error) throw getSupabaseError(transactionResult.error, 'โหลดรายการไม่สำเร็จ');
@@ -3718,6 +3724,7 @@
                         recurringExpenseId: row.recurring_expense_id, recurringPeriod: row.recurring_period };
                 }));
                 recurringExpenses = recurringResult.data || [];
+                await detectDueNextMonth(recurringExpenses);
                 categories = normalizeCategories({
                     income: (categoryResult.data || []).filter(function (row) { return row.type === 'income'; }),
                     expense: (categoryResult.data || []).filter(function (row) { return row.type === 'expense'; })
@@ -5294,7 +5301,7 @@
             const current = currentMonthPeriod();
             const now = new Date();
             const next = new Date(current.year, current.month - 1 + delta, 1);
-            if (next.getFullYear() > now.getFullYear() || (next.getFullYear() === now.getFullYear() && next.getMonth() > now.getMonth())) return;
+            if (next > new Date(now.getFullYear(), now.getMonth() + 1, 1)) return;
             recurringSelectedDate = next;
             renderRecurringExpenses();
         }
@@ -5307,6 +5314,53 @@
         function getRecurringTransactionDate(dueDay, year, month) {
             const day = Math.min(Number(dueDay) || 1, new Date(year, month, 0).getDate());
             return toYMD(new Date(year, month - 1, day));
+        }
+        // รายจ่ายประจำที่ครบกำหนด "เดือนถัดไป" จากงวดที่บันทึก (คอลัมน์ due_next_month)
+        var dueNextMonthSupported = false;
+        async function detectDueNextMonth(rows) {
+            if (rows && rows.length) { dueNextMonthSupported = 'due_next_month' in rows[0]; }
+            else {
+                try { const res = await supabaseClient.from('finance_recurring_expenses').select('due_next_month').limit(1); dueNextMonthSupported = !res.error; }
+                catch (e) { dueNextMonthSupported = false; }
+            }
+            syncDueMonthField();
+        }
+        function getTemplateDueDate(template, year, month) {
+            return getRecurringTransactionDate(template.due_day, year, month + (template.due_next_month ? 1 : 0));
+        }
+        function periodOf(year, month) {
+            const d = new Date(year, month - 1, 1);
+            return { year: d.getFullYear(), month: d.getMonth() + 1, period: toYMD(d) };
+        }
+        function shiftDateMonth(date, delta) {
+            const last = new Date(date.getFullYear(), date.getMonth() + delta + 1, 0).getDate();
+            return new Date(date.getFullYear(), date.getMonth() + delta, Math.min(date.getDate(), last));
+        }
+        function monthsAfterPeriod(date, period) { return (date.getFullYear() - period.year) * 12 + date.getMonth() + 1 - period.month; }
+        function dueMonthPeriodForForm() {
+            const id = document.getElementById('recurringEditId').value;
+            return id ? currentMonthPeriod() : periodOf(new Date().getFullYear(), new Date().getMonth() + 1);
+        }
+        function syncDueMonthField() {
+            const wrap = document.getElementById('recurringDueMonthWrap');
+            if (!wrap) return;
+            const kind = document.querySelector('input[name="recurringKind"]:checked');
+            wrap.classList.toggle('hidden', !dueNextMonthSupported || !!(kind && kind.value === 'onetime'));
+            const hint = document.getElementById('recurringDueMonthHint');
+            const period = dueMonthPeriodForForm();
+            hint.innerText = recurringDueDate ? 'งวด ' + THAI_MONTHS_SHORT[period.month - 1] + ' ' + (period.year + 543) + ' → ครบกำหนด ' + thaiShortDateText(recurringDueDate) : '';
+        }
+        function onDueDatePicked() {
+            if (recurringDueDate) document.getElementById('recurringDueMonth').value = monthsAfterPeriod(recurringDueDate, dueMonthPeriodForForm()) > 0 ? 'next' : 'same';
+            syncDueMonthField();
+        }
+        function onDueMonthChanged() {
+            if (recurringDueDate) {
+                const period = dueMonthPeriodForForm();
+                const want = document.getElementById('recurringDueMonth').value === 'next' ? 1 : 0;
+                setRecurringDueDate(shiftDateMonth(recurringDueDate, want - monthsAfterPeriod(recurringDueDate, period)));
+            }
+            syncDueMonthField();
         }
         function getRecurringDueCountdown(dateValue) {
             const dueDate = parseDate(dateValue);
@@ -5337,15 +5391,17 @@
             const now = new Date();
             const isCurrent = period.year === now.getFullYear() && period.month === now.getMonth() + 1;
             document.getElementById('recurringCurrentMonthButton').classList.toggle('hidden', isCurrent);
-            document.getElementById('recurringNextMonthButton').disabled = isCurrent;
-            document.getElementById('recurringNextMonthButton').classList.toggle('opacity-50', isCurrent);
+            const currentKey = toYMD(new Date(now.getFullYear(), now.getMonth(), 1));
+            const isFuture = period.period > currentKey;
+            document.getElementById('recurringNextMonthButton').disabled = isFuture;
+            document.getElementById('recurringNextMonthButton').classList.toggle('opacity-50', isFuture);
             populateRecurringCategoryOptions();
             unpaidList.innerHTML = '';
             paidList.innerHTML = '';
             recurringUnpaidEntries = [];
             let unpaidCount = 0, paidCount = 0, unpaidTotal = 0, paidTotal = 0;
 
-            const entries = isCurrent
+            const entries = (isCurrent || isFuture)
                 ? recurringExpenses.map(function (template) { return { template: template, transaction: getRecurringMonthTransaction(template.id, period.period) }; })
                 : [];
             const representedIds = new Set(entries.map(function (entry) { return entry.transaction && entry.transaction.id; }).filter(Boolean));
@@ -5362,26 +5418,53 @@
                 entries.push({ template: { id: null, oneTime: true, name: getRecurringTransactionName(transaction) || transaction.category || 'รายจ่ายไม่ประจำ', category: transaction.category, amount: transaction.amount, detail: transaction.detail || '', due_day: Number(String(transaction.date || '').slice(-2)) }, transaction: transaction });
             });
 
+            // รายการงวดก่อนที่ครบกำหนดในเดือนนี้ แสดงซ้ำในเดือนที่ครบกำหนดด้วย
+            const prev = periodOf(period.year, period.month - 1);
+            const carried = [];
+            transactions.filter(function (transaction) {
+                return transaction.recurringExpenseId && transaction.recurringPeriod === prev.period && String(transaction.date || '').slice(0, 7) === period.period.slice(0, 7);
+            }).forEach(function (transaction) {
+                const template = recurringExpenses.find(function (item) { return item.id === transaction.recurringExpenseId; });
+                carried.push({ template: template || { id: null, name: getRecurringTransactionName(transaction) || 'รายจ่ายประจำ', category: transaction.category, amount: transaction.amount, detail: transaction.detail || '' }, transaction: transaction, period: prev, carried: true });
+            });
+            if (isCurrent || isFuture) {
+                recurringExpenses.forEach(function (template) {
+                    const created = String(template.created_at || '').slice(0, 10);
+                    if (template.due_next_month && !getRecurringMonthTransaction(template.id, prev.period) && (!created || created < period.period)) {
+                        carried.push({ template: template, transaction: undefined, period: prev, carried: true });
+                    }
+                });
+            }
+            entries.unshift.apply(entries, carried);
+
             entries.forEach(function (entry) {
                 const template = entry.template;
                 const transaction = entry.transaction;
+                const entryPeriod = entry.period || period;
+                const isPreview = isFuture && !entry.carried;
                 const isPaid = isRecurringTransactionPaid(transaction);
                 const amount = Number(transaction ? transaction.amount : template.amount) || 0;
                 const target = isPaid ? paidList : unpaidList;
                 if (isPaid) { paidCount++; paidTotal += amount; } else { unpaidCount++; unpaidTotal += amount; }
-                const dueDate = transaction ? transaction.date : getRecurringTransactionDate(template.due_day, period.year, period.month);
+                const dueDate = transaction ? transaction.date : getTemplateDueDate(template, entryPeriod.year, entryPeriod.month);
                 const dueCountdown = getRecurringDueCountdown(dueDate);
-                const batchKey = transaction ? 't:' + transaction.id : 'p:' + template.id;
-                if (!isPaid) recurringUnpaidEntries.push({ key: batchKey, name: template.name, category: template.category, amount: amount, transactionId: transaction ? transaction.id : null, templateId: template.id });
+                const batchKey = transaction ? 't:' + transaction.id : 'p:' + template.id + ':' + entryPeriod.period;
+                if (!isPaid && !isPreview) recurringUnpaidEntries.push({ period: entryPeriod, key: batchKey, name: template.name, category: template.category, amount: amount, transactionId: transaction ? transaction.id : null, templateId: template.id });
                 const batchCell = '<td class="py-3 pr-1 w-8"><input type="checkbox" data-batch-key="' + escHtml(batchKey) + '"' + (recurringBatchSelected.has(batchKey) ? ' checked' : '') + ' onchange="toggleRecurringBatchSelect(this.dataset.batchKey, this.checked)" class="h-4 w-4 cursor-pointer" style="accent-color:#07899b" aria-label="เลือก ' + escHtml(template.name) + '"></td>';
+                const dueKey = String(dueDate).slice(0, 7);
+                const crosses = dueKey !== entryPeriod.period.slice(0, 7);
+                const periodText = THAI_MONTHS_SHORT[entryPeriod.month - 1] + ' ' + (entryPeriod.year + 543);
+                const periodCell = '<td class="py-3 px-2 whitespace-nowrap text-center"><span class="inline-block rounded-md px-2 py-1 text-xs font-bold ' + (entry.carried ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-700') + '">' + periodText + '</span>' +
+                    (entry.carried ? '<div class="text-[10px] font-bold text-violet-600 mt-1">ยกมา</div>' : '') + '</td>';
+                const crossNote = crosses && !entry.carried ? '<div class="mt-1"><span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold bg-violet-100 text-violet-700">ข้ามเดือน → แสดงใน ' + THAI_MONTHS_SHORT[Number(dueKey.slice(5, 7)) - 1] + ' ด้วย</span></div>' : '';
                 const row = document.createElement('tr');
-                row.innerHTML = (isPaid ? '' : batchCell) + '<td class="py-3 pr-3 rt-name-cell"><div class="flex items-center gap-2.5">' + itemIconHtml(template.category, [template.name], 'w-9 h-9') +
+                row.innerHTML = (isPaid ? '' : (isPreview ? '<td class="py-3 pr-1 w-8"></td>' : batchCell)) + '<td class="py-3 pr-3 rt-name-cell"><div class="flex items-center gap-2.5">' + itemIconHtml(template.category, [template.name], 'w-9 h-9') +
                     '<div class="min-w-0"><div class="font-semibold text-gray-800 rt-name" title="' + escHtml(template.name) + '">' + escHtml(template.name) + '</div>' +
                     '<div class="text-xs text-gray-500 rt-sub" title="' + escHtml([template.category, template.detail].filter(Boolean).join(' · ')) + '">' + (template.oneTime ? '<span class="inline-block rounded px-1.5 py-0.5 mr-1 text-[10px] font-bold bg-violet-100 text-violet-700">ไม่ประจำ</span>' : '<span class="inline-block rounded px-1.5 py-0.5 mr-1 text-[10px] font-bold bg-amber-100 text-amber-700">ประจำ</span>') + escHtml([splitMemoIcon(String(template.category || '')).label.trim() === 'สินเชื่อ' ? '' : template.category, template.detail].filter(Boolean).join(' · ')) + '</div></div></div></td>' +
-                    '<td class="py-3 px-2 whitespace-nowrap text-gray-600 text-center">' + formatThaiDate(dueDate) + '</td>' +
+                    periodCell + '<td class="py-3 px-2 whitespace-nowrap text-gray-600 text-center">' + formatThaiDate(dueDate) + crossNote + '</td>' +
                     (!isPaid ? '<td class="py-3 px-2 text-center whitespace-nowrap"><span class="due-countdown ' + dueCountdown.tone + '">' + escHtml(dueCountdown.text) + '</span></td>' : '') +
                     '<td class="py-3 px-2 text-center whitespace-nowrap font-semibold">฿' + fmt(amount) + '</td>' +
-                    '<td class="py-3 pl-2 text-center">' + recurringActionsHtml(template, transaction, isPaid, isCurrent) + '</td>';
+                    '<td class="py-3 pl-2 text-center">' + (isPreview ? '<span class="text-xs text-gray-400 whitespace-nowrap">รอถึงเดือน</span>' : recurringActionsHtml(template, transaction, isPaid, isCurrent && !entry.carried, entryPeriod.period)) + '</td>';
                 target.appendChild(row);
             });
 
@@ -5457,7 +5540,7 @@
             let bal = 0;
             getLedgerTransactions().forEach(function (t) {
                 const d = parseDate(t.date);
-                if (d && d < monthEnd) { const amt = parseFloat(t.amount) || 0; bal += t.type === 'income' ? amt : -amt; }
+                if (d && (d < monthEnd || (t.recurringPeriod && t.recurringPeriod <= period.period))) { const amt = parseFloat(t.amount) || 0; bal += t.type === 'income' ? amt : -amt; }
             });
             const inc = Number(expectedIncomeMap[key]) || 0;
             const after = bal + inc - recurringCalcUnpaid;
@@ -5474,7 +5557,7 @@
 
         // ---------- ปุ่มจัดการรายจ่ายประจำ: ปุ่ม "จัดการ ▾" เปิดเมนู dropdown ----------
         // รอชำระ: ชำระแล้ว / ประวัติ / แก้ไข / — / ลบ     ชำระแล้ว: ดูหลักฐาน / แนบ / — / ย้ายกลับรอชำระ
-        function recurringActionsHtml(template, transaction, isPaid, isCurrent) {
+        function recurringActionsHtml(template, transaction, isPaid, isCurrent, periodKey) {
             const q = function (v) { return '\'' + String(v).replace(/[^A-Za-z0-9_-]/g, '') + '\''; };
             const items = [];
             const add = function (fn, cls, ico, label, danger) { items.push({ fn: fn, cls: cls, ico: ico, label: label, danger: !!danger }); };
@@ -5484,7 +5567,7 @@
                 items.push('sep');
                 add('toggleRecurringPaid(' + q(transaction.id) + ')', 'ra-back', 'fa-rotate-left', 'ย้ายกลับรอชำระ');
             } else {
-                add(transaction ? 'openRecurringPaymentDialog(' + q(transaction.id) + ')' : 'addRecurringExpenseToMonth(' + q(template.id) + ', { openPaymentDialog: true })', 'ra-pay', 'fa-check', 'ชำระแล้ว');
+                add(transaction ? 'openRecurringPaymentDialog(' + q(transaction.id) + ')' : 'addRecurringExpenseToMonth(' + q(template.id) + ', { openPaymentDialog: true, period: ' + q(periodKey) + ' })', 'ra-pay', 'fa-check', 'ชำระแล้ว');
                 if (transaction) add('openRecurringPaymentProof(' + q(transaction.id) + ')', 'ra-his', 'fa-clock-rotate-left', 'ประวัติการชำระ');
                 let editFn = '', delFn = '';
                 if (template.id && isCurrent) { editFn = 'editRecurringExpense(' + q(template.id) + ')'; delFn = 'confirmDeleteRecurringExpense(' + q(template.id) + ')'; }
@@ -5755,7 +5838,6 @@
                     const createdTransactionIds = [], uploadedPaths = [], changed = [];
                     try {
                         const userId = requireSignedInUser();
-                        const period = currentMonthPeriod();
                         // 1) รายการจากแม่แบบที่ยังไม่มีธุรกรรมในเดือนนี้: สร้างตอนยืนยันเท่านั้น (ยกเลิกแล้วไม่ทิ้งข้อมูลค้าง)
                         let needReload = false;
                         for (let i = 0; i < selected.length; i++) {
@@ -5765,9 +5847,9 @@
                             if (!template) throw new Error('ไม่พบแม่แบบของ “' + entry.name + '”');
                             if (!isExpenseCategory(template.category)) throw new Error('หมวดหมู่ของ “' + template.name + '” ไม่พร้อมใช้งาน แก้ไขแม่แบบก่อน');
                             const { data, error } = await supabaseClient.from('finance_transactions').insert({
-                                user_id: userId, type: 'expense', transaction_date: getRecurringTransactionDate(template.due_day, period.year, period.month),
+                                user_id: userId, type: 'expense', transaction_date: getTemplateDueDate(template, entry.period.year, entry.period.month),
                                 amount: Number(template.amount), category: template.category, detail: template.detail || '',
-                                note: 'รายจ่ายประจำ: ' + template.name, recurring_expense_id: template.id, recurring_period: period.period
+                                note: 'รายจ่ายประจำ: ' + template.name, recurring_expense_id: template.id, recurring_period: entry.period.period
                             }).select('id').single();
                             if (error && error.code !== '23505') throw getSupabaseError(error, 'เพิ่มรายการ “' + template.name + '” ไม่สำเร็จ');
                             if (data) createdTransactionIds.push(data.id);
@@ -6136,9 +6218,9 @@
                 btn.addEventListener('click', function (e) { e.stopPropagation(); duePickerView = new Date(y, m + Number(btn.getAttribute('data-nav')), 1); renderDuePicker(); });
             });
             pop.querySelectorAll('[data-day]').forEach(function (btn) {
-                btn.addEventListener('click', function () { setRecurringDueDate(new Date(y, m, Number(btn.getAttribute('data-day')))); closeDuePicker(); });
+                btn.addEventListener('click', function () { setRecurringDueDate(new Date(y, m, Number(btn.getAttribute('data-day')))); onDueDatePicked(); closeDuePicker(); });
             });
-            pop.querySelector('[data-today]').addEventListener('click', function () { setRecurringDueDate(startOfToday()); closeDuePicker(); });
+            pop.querySelector('[data-today]').addEventListener('click', function () { setRecurringDueDate(startOfToday()); onDueDatePicked(); closeDuePicker(); });
         }
         function toggleDuePicker() {
             const pop = document.getElementById('duePickerPopover');
@@ -6188,7 +6270,7 @@
                 btn = '<i class="fas fa-right-left"></i> ' + title;
                 iconName = 'fa-right-left';
             } else {
-                title = editingTx ? 'แก้ไขรายจ่ายไม่ประจำ' : 'แก้ไขแม่แบบรายจ่ายประจำ';
+                title = editingTx ? 'แก้ไขรายจ่ายไม่ประจำ' : 'แก้ไขรายจ่ายประจำ';
                 hint = oneTime ? 'ขึ้นรอชำระครั้งเดียวเฉพาะเดือนของวันที่ที่เลือก' : 'ขึ้นรอชำระทุกเดือนตามวันที่ที่เลือก';
                 btn = '<i class="fas fa-save"></i> บันทึกการแก้ไข';
                 iconName = 'fa-pen';
@@ -6198,6 +6280,7 @@
             document.getElementById('recurringKindHint').innerText = hint;
             document.querySelectorAll('input[name="recurringKind"]').forEach(function (radio) { radio.disabled = false; });
             form.querySelector('button[type="submit"]').innerHTML = btn;
+            syncDueMonthField();
         }
 
         function resetRecurringExpenseForm() {
@@ -6218,7 +6301,8 @@
             openRecurringEditDialog({
                 editId: template.id, txId: '', kind: 'recurring',
                 name: template.name, category: template.category, amount: template.amount, detail: template.detail || '',
-                due: monthTx && parseDate(monthTx.date) ? parseDate(monthTx.date) : nextDateForDueDay(template.due_day)
+                nextMonth: !!template.due_next_month,
+                due: monthTx && parseDate(monthTx.date) ? parseDate(monthTx.date) : parseDate(getTemplateDueDate(template, currentMonthPeriod().year, currentMonthPeriod().month))
             });
         }
 
@@ -6326,6 +6410,7 @@
             const data = readRecurringBillForm();
             if (!data) return;
             const dueDay = data.due.getDate();
+            const nextMonth = dueNextMonthSupported && document.getElementById('recurringDueMonth').value === 'next';
             const confirm = await Swal.fire({
                 title: 'เปลี่ยนเป็นรายจ่ายประจำ?',
                 html: 'จะสร้างแม่แบบ <b>' + escHtml(data.name) + '</b> ให้ขึ้นรอชำระทุกเดือน ครบกำหนดวันที่ ' + dueDay + ' ของเดือน',
@@ -6336,15 +6421,16 @@
             let createdTemplateId = null;
             const userId = requireSignedInUser();
             try {
-                const created = await supabaseClient.from('finance_recurring_expenses').insert({
-                    user_id: userId, name: data.name, category: data.category, amount: data.amount, detail: data.detail, due_day: dueDay
-                }).select('id,name,category,amount,detail,due_day,created_at').single();
+                const newRow = { user_id: userId, name: data.name, category: data.category, amount: data.amount, detail: data.detail, due_day: dueDay };
+                if (dueNextMonthSupported) newRow.due_next_month = nextMonth;
+                const created = await supabaseClient.from('finance_recurring_expenses').insert(newRow).select('*').single();
                 if (created.error) throw getSupabaseError(created.error, 'สร้างแม่แบบไม่สำเร็จ');
                 createdTemplateId = created.data.id;
-                const year = data.due.getFullYear(), month = data.due.getMonth() + 1;
+                const base = periodOf(data.due.getFullYear(), data.due.getMonth() + 1 - (nextMonth ? 1 : 0));
+                const year = base.year, month = base.month;
                 const updated = await supabaseClient.from('finance_transactions').update({
                     recurring_expense_id: createdTemplateId, recurring_period: toYMD(new Date(year, month - 1, 1)),
-                    transaction_date: getRecurringTransactionDate(dueDay, year, month), amount: data.amount, category: data.category,
+                    transaction_date: toYMD(data.due), amount: data.amount, category: data.category,
                     detail: data.detail, note: 'รายจ่ายประจำ: ' + data.name
                 }).eq('id', tx.id).eq('user_id', userId);
                 if (updated.error) throw getSupabaseError(updated.error, 'เปลี่ยนประเภทรายการไม่สำเร็จ');
@@ -6393,6 +6479,7 @@
                             '<div>' + label('fa-calendar-days', '#3b82f6', 'วันครบกำหนด') + '<input type="date" id="swal-date" class="inp" value="' + (item.due ? toYMD(item.due) : '') + '"></div>' +
                             '<div>' + label('fa-coins', '#f59e0b', '<span id="swal-amount-label">จำนวนเงิน</span>') + '<input type="number" step="0.01" min="0" inputmode="decimal" id="swal-amount" class="inp" value="' + escHtml(item.amount) + '" oninput="swalAmountPreview()"></div>' +
                         '</div>' +
+                        (isRecurring && dueNextMonthSupported ? '<div>' + label('fa-calendar-week', '#7c3aed', 'ครบกำหนดในเดือน') + '<select id="swal-due-month" class="inp"><option value="same">เดือนเดียวกับงวด</option><option value="next"' + (item.nextMonth ? ' selected' : '') + '>เดือนถัดไป</option></select></div>' : '') +
                         '<div class="amt-mode-row">' +
                             '<div class="amt-mode" id="swal-amount-mode" role="group" aria-label="วิธีแก้จำนวนเงิน">' +
                                 '<button type="button" data-mode="set" class="is-on" aria-pressed="true" onclick="swalAmountMode(\'set\')">กำหนดใหม่</button>' +
@@ -6412,6 +6499,19 @@
                 cancelButtonText: '<i class="fas fa-xmark"></i> ยกเลิก',
                 reverseButtons: true,
                 focusConfirm: false,
+                didOpen: function () {
+                    const select = document.getElementById('swal-due-month'), input = document.getElementById('swal-date');
+                    if (!select) return;
+                    const period = currentMonthPeriod();
+                    select.onchange = function () {
+                        const d = parseDate(input.value);
+                        if (d) input.value = toYMD(shiftDateMonth(d, (select.value === 'next' ? 1 : 0) - monthsAfterPeriod(d, period)));
+                    };
+                    input.onchange = function () {
+                        const d = parseDate(input.value);
+                        if (d) select.value = monthsAfterPeriod(d, period) > 0 ? 'next' : 'same';
+                    };
+                },
                 preConfirm: function () {
                     const date = document.getElementById('swal-date').value;
                     const amount = editAmountFinal();
@@ -6422,7 +6522,8 @@
                     if (!(amount > 0)) { Swal.showValidationMessage('กรุณาระบุจำนวนเงินให้ถูกต้อง'); return false; }
                     if (!name) { Swal.showValidationMessage('กรุณากรอกชื่อรายการ'); return false; }
                     if (!category) { Swal.showValidationMessage('กรุณาเลือกหมวดหมู่'); return false; }
-                    return { date: date, amount: amount, name: name, category: category, detail: document.getElementById('swal-detail').value.trim() };
+                    const dueMonth = document.getElementById('swal-due-month');
+                    return { date: date, amount: amount, name: name, category: category, detail: document.getElementById('swal-detail').value.trim(), dueMonth: dueMonth ? dueMonth.value : 'same' };
                 }
             }).then(async function (result) {
                 if (!result.isConfirmed) return;
@@ -6438,6 +6539,7 @@
                 document.getElementById('recurringAmount').value = data.amount;
                 document.getElementById('recurringDetail').value = data.detail;
                 setRecurringDueDate(parseDate(data.date));
+                document.getElementById('recurringDueMonth').value = data.dueMonth;
                 try { await saveRecurringExpense({ preventDefault: function () {} }); }
                 finally { resetRecurringExpenseForm(); } // ไม่ให้สถานะ "กำลังแก้ไข" ค้างในฟอร์ม
             });
@@ -6478,6 +6580,7 @@
                 detail: document.getElementById('recurringDetail').value.trim(),
                 due_day: recurringDueDate ? recurringDueDate.getDate() : Number(document.getElementById('recurringDueDay').value)
             };
+            if (dueNextMonthSupported) row.due_next_month = document.getElementById('recurringDueMonth').value === 'next';
             if (!row.due_day) {
                 return Swal.fire('เลือกวันครบกำหนด', 'กรุณาเลือกวันที่ครบกำหนดจากปฏิทินก่อนบันทึกแม่แบบ', 'warning');
             }
@@ -6489,11 +6592,11 @@
                 let result;
                 if (id) {
                     result = await supabaseClient.from('finance_recurring_expenses').update(row).eq('id', id).eq('user_id', requireSignedInUser())
-                        .select('id,name,category,amount,detail,due_day,created_at').single();
+                        .select('*').single();
                 } else {
                     row.user_id = requireSignedInUser();
                     result = await supabaseClient.from('finance_recurring_expenses').insert(row)
-                        .select('id,name,category,amount,detail,due_day,created_at').single();
+                        .select('*').single();
                 }
                 if (result.error) throw getSupabaseError(result.error, 'บันทึกแม่แบบไม่สำเร็จ');
                 const index = recurringExpenses.findIndex(function (item) { return item.id === result.data.id; });
@@ -6517,7 +6620,7 @@
             });
             for (const t of pending) {
                 const year = Number(t.recurringPeriod.slice(0, 4)), month = Number(t.recurringPeriod.slice(5, 7));
-                const newDate = getRecurringTransactionDate(template.due_day, year, month);
+                const newDate = getTemplateDueDate(template, year, month);
                 const newAmount = Number(template.amount);
                 if (t.date === newDate && Number(t.amount) === newAmount) continue;
                 const { error } = await supabaseClient.from('finance_transactions')
@@ -6548,12 +6651,12 @@
             if (!isExpenseCategory(template.category)) {
                 return Swal.fire('หมวดหมู่ไม่พร้อมใช้งาน', 'แก้ไขแม่แบบนี้แล้วเลือกหมวดหมู่รายจ่ายที่มีอยู่ก่อน', 'warning');
             }
-            const period = currentMonthPeriod();
+            const period = options && options.period ? periodOf(Number(options.period.slice(0, 4)), Number(options.period.slice(5, 7))) : currentMonthPeriod();
             if (transactions.some(function (transaction) { return transaction.recurringExpenseId === id && transaction.recurringPeriod === period.period; })) {
                 renderRecurringExpenses();
                 return Swal.fire('เพิ่มรายการนี้แล้ว', 'แม่แบบนี้ถูกบันทึกในเดือนนี้แล้ว', 'info');
             }
-            const dueDate = getRecurringTransactionDate(template.due_day, period.year, period.month);
+            const dueDate = getTemplateDueDate(template, period.year, period.month);
             try {
                 const { error } = await supabaseClient.from('finance_transactions').insert({
                     user_id: requireSignedInUser(), type: 'expense', transaction_date: dueDate,

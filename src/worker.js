@@ -315,11 +315,12 @@ export function computeDueItems(templates, transactions, today) {
   };
   const represented = new Set();
   for (const template of templates) {
-    for (const p of periods) {
+    const templatePeriods = template.due_next_month ? [new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)), ...periods] : periods;
+    for (const p of templatePeriods) {
       const period = ymd(p);
       const tx = transactions.find((t) => t.recurring_expense_id === template.id && t.recurring_period === period);
       if (tx) represented.add(tx.id);
-      const due = tx && tx.transaction_date ? parseYmd(tx.transaction_date) : dueDateFor(template.due_day, p.getUTCFullYear(), p.getUTCMonth() + 1);
+      const due = tx && tx.transaction_date ? parseYmd(tx.transaction_date) : dueDateFor(template.due_day, p.getUTCFullYear(), p.getUTCMonth() + 1 + (template.due_next_month ? 1 : 0));
       add(template, tx, due);
     }
   }
@@ -339,10 +340,11 @@ async function remindUser(env, userId) {
   const today = bangkokToday();
   const thisPeriod = ymd(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
   const nextPeriod = ymd(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1)));
+  const prevPeriod = ymd(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)));
   const cols = 'id,transaction_date,amount,category,note,recurring_expense_id,recurring_period';
   const [templates, byPeriod, byDate] = await Promise.all([
-    supabase(env, 'finance_recurring_expenses?select=id,name,amount,due_day&user_id=eq.' + userId),
-    supabase(env, 'finance_transactions?select=' + cols + '&user_id=eq.' + userId + '&recurring_expense_id=not.is.null&recurring_period=in.(' + thisPeriod + ',' + nextPeriod + ')'),
+    supabase(env, 'finance_recurring_expenses?select=*&user_id=eq.' + userId),
+    supabase(env, 'finance_transactions?select=' + cols + '&user_id=eq.' + userId + '&recurring_expense_id=not.is.null&recurring_period=in.(' + prevPeriod + ',' + thisPeriod + ',' + nextPeriod + ')'),
     supabase(env, 'finance_transactions?select=' + cols + '&user_id=eq.' + userId + '&transaction_date=gte.' + ymd(addDays(today, -1)) + '&transaction_date=lte.' + ymd(addDays(today, REMIND_DAYS_AHEAD + 1)))
   ]);
   const merged = new Map();
