@@ -2283,6 +2283,14 @@
             <!-- ================= TAB 4: ตั้งค่าหมวดหมู่ (ไอคอนสี) ================= -->
             <div id="tab-settings" class="tab-content">
                 <div class="bg-white/90 rounded-xl shadow-sm p-4 sm:p-6 mb-6 border border-gray-100">
+                    <h2 class="text-xl font-bold mb-2 text-ig"><i class="fab fa-google-drive mr-1"></i> สำรองข้อมูลไป Google Drive</h2>
+                    <p class="text-sm text-gray-500 mb-1">ประวัติรายการ หมวดหมู่ รายจ่ายประจำ และภาพหลักฐาน · สำรองอัตโนมัติทุกวันเวลาประมาณ 23:00 น.</p>
+                    <p id="backupStatusText" class="text-sm text-gray-500 mb-3" aria-live="polite"></p>
+                    <button type="button" id="backupNowButton" onclick="backupNow()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm text-white shadow-sm hover:brightness-105 transition" style="background:linear-gradient(135deg,#168bd0,#07899b)">
+                        <i class="fas fa-cloud-arrow-up"></i> สำรองตอนนี้
+                    </button>
+                </div>
+                <div class="bg-white/90 rounded-xl shadow-sm p-4 sm:p-6 mb-6 border border-gray-100">
                     <h2 class="text-xl font-bold mb-4 text-ig flex items-center gap-2">
                         <span class="ico-badge" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)"><i class="fas fa-sliders"></i></span>
                         จัดการหมวดหมู่
@@ -3548,6 +3556,45 @@
             document.querySelectorAll('.nav-link').forEach(function (el) { el.classList.remove('active'); });
             const t = document.getElementById('tab-' + tabId); if (t) t.classList.add('active');
             const n = document.getElementById('nav-' + (tabId === 'recurring' ? 'add' : tabId)); if (n) n.classList.add('active');
+            if (tabId === 'settings') loadBackupStatus();
+        }
+
+        // ---------- สำรองข้อมูลไป Google Drive ----------
+        let backupRunning = false;
+        async function requestBackup(method) {
+            if (!window.FINANCE_PUSH_API_URL) throw new Error('ยังเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+            const response = await fetch(getPushApiUrl('/api/push/backup'), { method: method, headers: { Authorization: 'Bearer ' + await getPushAccessToken() } });
+            const result = await response.json().catch(function () { return {}; });
+            if (!response.ok) throw new Error(result.error || 'สำรองข้อมูลไม่สำเร็จ (' + response.status + ')');
+            return result;
+        }
+        function showBackupTime(iso) {
+            document.getElementById('backupStatusText').textContent = iso
+                ? 'สำรองล่าสุด: ' + new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+                : 'ยังไม่เคยสำรองข้อมูล';
+        }
+        async function loadBackupStatus() {
+            if (backupRunning) return;
+            try { showBackupTime((await requestBackup('GET')).last); }
+            catch (error) { document.getElementById('backupStatusText').textContent = error.message; }
+        }
+        async function backupNow() {
+            if (backupRunning) return;
+            backupRunning = true;
+            Swal.fire({ title: 'กำลังสำรองข้อมูล...', text: 'ครั้งแรกอาจใช้เวลาหลายนาทีถ้ามีรูปจำนวนมาก', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            try {
+                const result = await requestBackup('POST');
+                showBackupTime(result.last);
+                const c = result.counts, p = result.slips;
+                const notes = ['รายการ ' + c.transactions + ' · หมวดหมู่ ' + c.categories + ' · รายจ่ายประจำ ' + c.recurring, 'ภาพหลักฐานใหม่ ' + p.saved + ' ไฟล์'];
+                if (p.remaining) notes.push('ยังเหลือ ' + p.remaining + ' ไฟล์ กดสำรองอีกครั้งเพื่อเก็บต่อ');
+                if (p.failed) notes.push('ดาวน์โหลดไม่สำเร็จ ' + p.failed + ' ไฟล์');
+                Swal.fire({ title: 'สำรองข้อมูลแล้ว', text: notes.join(' · '), icon: p.remaining || p.failed ? 'warning' : 'success', confirmButtonColor: '#168bd0' });
+            } catch (error) {
+                Swal.fire('สำรองข้อมูลไม่สำเร็จ', error.message, 'error');
+            } finally {
+                backupRunning = false;
+            }
         }
 
         // ---------- เมนูย่อยของ "บันทึกรายการ" ----------

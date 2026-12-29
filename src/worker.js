@@ -11,6 +11,7 @@
 // และให้ Worker ทำงานได้แม้ไม่มี static assets (ใช้เป็น Push API อย่างเดียว)
 
 import { sendWebPush, b64urlToBytes } from './webpush.js';
+import { isBackupConfigured, runBackup, backupStatus } from './backup.js';
 
 const ONE_TIME_PREFIX = 'รายจ่ายไม่ประจำ: ';
 const RECURRING_PREFIX = 'รายจ่ายประจำ: ';
@@ -48,6 +49,11 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    // สำรองข้อมูลไป Google Drive วันละครั้ง รอบ 23:00 น. เวลาไทย
+    const at = new Date(((controller && controller.scheduledTime) || Date.now()) + BANGKOK_OFFSET_MS);
+    if (at.getUTCHours() === 23 && at.getUTCMinutes() < 15 && isBackupConfigured(env)) {
+      ctx.waitUntil(runBackup(env).catch((error) => console.error('daily backup failed', error)));
+    }
     if (!isConfigured(env)) { console.warn('Web Push ยังตั้งค่าไม่ครบ ข้ามงานตามเวลา'); return; }
     await monitorServices(env).catch((error) => console.error('monitorServices failed', error));
     const hour = new Date(Date.now() + BANGKOK_OFFSET_MS).getUTCHours();
@@ -224,6 +230,17 @@ async function handlePushApi(request, url, env, ctx) {
   if (route === 'check-now' && method === 'POST') {
     const result = await remindUser(env, user.id);
     return json({ ok: true, ...result });
+  }
+
+  if (route === 'backup' && (method === 'GET' || method === 'POST')) {
+    if (!isBackupConfigured(env)) throw httpError(503, 'ยังไม่ได้ตั้งค่าการสำรองข้อมูลบนเซิร์ฟเวอร์');
+    if (user.id !== env.BACKUP_USER_ID) throw httpError(403, 'บัญชีนี้ไม่มีสิทธิ์สำรองข้อมูล');
+    try {
+      return json(method === 'POST' ? await runBackup(env) : await backupStatus(env));
+    } catch (error) {
+      console.error('backup failed', error);
+      return json({ error: error.message }, 502);
+    }
   }
 
   if (route === 'history' && method === 'GET') {
