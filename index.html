@@ -385,9 +385,12 @@
         .recurring-batch-btn:hover { filter: brightness(.92); }
         .recurring-batch-btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(7,137,155,.45); }
         /* รอชำระ | ชำระแล้ว วางคู่กันบนจอกว้าง และสูงเท่ากัน */
-        @media (min-width: 1440px) {
-            .grid.recurring-pair { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-            .recurring-pair > section { padding: 18px; }
+        @media (min-width: 1280px) {
+            .grid.recurring-pair { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: stretch; }
+            .recurring-pair table.recurring-table th, .recurring-pair table.recurring-table td { padding-left: 3px; padding-right: 3px; }
+            .recurring-pair table.recurring-table .rt-name-cell { min-width: 120px; }
+            .recurring-pair table.recurring-table .rt-name { -webkit-line-clamp: 3; }
+            .recurring-pair > section { padding: 14px; }
             .recurring-pair table { min-width: 0; }
             .recurring-pair th { white-space: normal; }
             .recurring-pair th.recurring-days-th { white-space: nowrap; } /* หัวคอลัมน์นี้ให้อยู่บรรทัดเดียว */
@@ -2262,7 +2265,7 @@
                                 <button type="button" class="recurring-batch-btn" onclick="openRecurringBatchPaymentDialog()"><i class="fas fa-check mr-1"></i>บันทึกและยืนยันชำระ</button>
                             </div>
                         </div>
-                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left min-w-[720px]"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-1 w-8"><input id="recurringBatchSelectAll" type="checkbox" onchange="toggleRecurringBatchAll(this.checked)" class="h-4 w-4 cursor-pointer" style="accent-color:#07899b" aria-label="เลือกทุกรายการรอชำระ" title="เลือกทั้งหมด"></th><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">งวด (เดือนที่บันทึก)</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-center whitespace-nowrap recurring-days-th">จะถึงกำหนดชำระใน (วัน)</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringUnpaidList" class="divide-y divide-gray-100"></tbody></table></div>
+                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left min-w-[720px]"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-1 w-8"><input id="recurringBatchSelectAll" type="checkbox" onchange="toggleRecurringBatchAll(this.checked)" class="h-4 w-4 cursor-pointer" style="accent-color:#07899b" aria-label="เลือกทุกรายการรอชำระ" title="เลือกทั้งหมด"></th><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">วันที่บันทึก</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-center whitespace-nowrap recurring-days-th">จะถึงกำหนดชำระใน (วัน)</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringUnpaidList" class="divide-y divide-gray-100"></tbody></table></div>
                         <p id="recurringUnpaidEmpty" class="hidden text-center text-sm text-gray-400 py-8">ไม่มีรายการรอชำระ</p>
                         <p class="mt-auto pt-3 text-right text-sm font-bold text-gray-700">รวมทั้งสิ้น <span id="recurringUnpaidTotal">฿0.00 บาท</span></p>
                     </section>
@@ -2271,7 +2274,7 @@
                             <h3 class="text-lg font-bold text-green-800"><i class="fas fa-circle-check mr-1"></i> ชำระแล้ว</h3>
                             <span id="recurringPaidSummary" class="text-sm text-gray-600"></span>
                         </div>
-                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">งวด (เดือนที่บันทึก)</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringPaidList" class="divide-y divide-gray-100"></tbody></table></div>
+                        <div class="overflow-x-auto"><table class="recurring-table w-full text-sm text-left"><thead class="text-xs text-gray-500 border-b"><tr><th class="py-2 pr-3">รายการ</th><th class="py-2 px-2 whitespace-nowrap">วันที่บันทึก</th><th class="py-2 px-2 whitespace-nowrap">วันครบกำหนด</th><th class="py-2 px-2 text-right whitespace-nowrap">จำนวนเงิน</th><th class="py-2 pl-2 text-right">จัดการ</th></tr></thead><tbody id="recurringPaidList" class="divide-y divide-gray-100"></tbody></table></div>
                         <p id="recurringPaidEmpty" class="hidden my-auto text-center text-sm text-gray-400 py-8">ยังไม่มีรายการชำระแล้ว</p>
                         <p class="mt-auto pt-3 text-right text-sm font-bold text-gray-700">รวมทั้งสิ้น <span id="recurringPaidTotal">฿0.00 บาท</span></p>
                     </section>
@@ -5454,8 +5457,12 @@
                 const dueKey = String(dueDate).slice(0, 7);
                 const crosses = dueKey !== entryPeriod.period.slice(0, 7);
                 const periodText = THAI_MONTHS_SHORT[entryPeriod.month - 1] + ' ' + (entryPeriod.year + 543);
-                const periodCell = '<td class="py-3 px-2 whitespace-nowrap text-center"><span class="inline-block rounded-md px-2 py-1 text-xs font-bold ' + (entry.carried ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-700') + '">' + periodText + '</span>' +
-                    (entry.carried ? '<div class="text-[10px] font-bold text-violet-600 mt-1">ยกมา</div>' : '') + '</td>';
+                // วันที่บันทึกข้อมูลจริง (created_at ตามเวลาเครื่อง) รายการจากแม่แบบที่ยังไม่มีธุรกรรมจะยังไม่มีวันที่
+                const savedAt = transaction && transaction.timestamp ? new Date(transaction.timestamp) : null;
+                const savedText = savedAt && !isNaN(savedAt.getTime()) ? thaiShortDateText(savedAt) : '';
+                const periodCell = '<td class="py-3 px-2 whitespace-nowrap text-center">' +
+                    (savedText ? '<span class="inline-block rounded-md px-2 py-1 text-xs font-bold ' + (entry.carried ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-700') + '">' + savedText + '</span>' : '<span class="text-xs text-gray-400">ยังไม่บันทึก</span>') +
+                    (entry.carried ? '<div class="text-[10px] font-bold text-violet-600 mt-1">ยกมาจากงวด ' + periodText + '</div>' : '') + '</td>';
                 const crossNote = crosses && !entry.carried ? '<div class="mt-1"><span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold bg-violet-100 text-violet-700">ข้ามเดือน → แสดงใน ' + THAI_MONTHS_SHORT[Number(dueKey.slice(5, 7)) - 1] + ' ด้วย</span></div>' : '';
                 const row = document.createElement('tr');
                 row.innerHTML = (isPaid ? '' : (isPreview ? '<td class="py-3 pr-1 w-8"></td>' : batchCell)) + '<td class="py-3 pr-3 rt-name-cell"><div class="flex items-center gap-2.5">' + itemIconHtml(template.category, [template.name], 'w-9 h-9') +
