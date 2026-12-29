@@ -1641,8 +1641,7 @@
         .rpt-kpis .rc-kpi--neg, body:not(.theme-light) .rpt-kpis .rc-kpi--neg { background:linear-gradient(135deg,#9f1239,#d23b3b); }
         .rc-edit { margin-top:8px; padding:4px 12px; border:1px solid rgba(255,255,255,.45); border-radius:999px; background:rgba(255,255,255,.16); color:#fff; font-size:12px; font-weight:700; cursor:pointer; }
         .rc-edit:hover { background:rgba(255,255,255,.28); }
-        .rc-formula { grid-column:1/-1; margin-top:-2px; padding:9px 14px; border-radius:14px; background:#0f2f45; color:#dbeafe; font-size:13px; text-align:center; line-height:1.7; }
-        .rc-formula b { color:#fff; white-space:nowrap; } .rc-formula .rc-op { margin:0 6px; color:#7dd3fc; font-weight:800; }
+        .rc-note { grid-column:1/-1; font-size:11.5px; color:#b45309; text-align:center; }
         @media (max-width:860px) { .rc-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media (max-width:860px) { .rpt-kpis .rpt-kpi { padding:13px 14px; border-radius:16px; } .rpt-kpis .rpt-kpi b { font-size:19px; } .rpt-kpis .rpt-kpi small i { width:26px; height:26px; font-size:12px; border-radius:8px; } .rpt-kpis .rpt-kpi em { white-space:normal; font-size:11.5px; } }
         #reportExportArea.is-pdf.is-pdf .rpt-kpis .rpt-kpi.rpt-kpi b, #reportExportArea.is-pdf.is-pdf .rpt-kpis .rpt-kpi.rpt-kpi b * { font-size:24pt !important; font-weight:700; text-shadow:none; }
@@ -5558,8 +5557,7 @@
                     '<button type="button" class="rc-edit" onclick="editExpectedIncome()"><i class="fas fa-pen mr-1"></i>' + (inc ? 'แก้ไขยอดรอรับ' : 'กรอกยอดรอรับ') + '</button></div>' +
                 '<div class="rpt-kpi rc-kpi--due"><small><i class="fas fa-hourglass-half"></i> ยอดรอชำระ</small><b>' + kpiBaht(recurringCalcUnpaid) + '</b><em>' + recurringCalcUnpaidCount + ' รายการ</em></div>' +
                 '<div class="rpt-kpi ' + (after < 0 ? 'rc-kpi--neg' : 'rc-kpi--after') + '"><small><i class="fas fa-calculator"></i> คงเหลือหลังรับ-จ่ายครบ</small><b>' + kpiBaht(after) + '</b><em>' + (after < 0 ? 'เงินไม่พอจ่าย ขาดอีก ' + fmt(Math.abs(after)) + ' บาท' : 'เหลือใช้หลังจ่ายครบทุกรายการ') + '</em></div>' +
-                '<div class="rc-formula">คงเหลือ <b>' + fmt(bal) + '</b><span class="rc-op">+</span>รอรับ <b>' + fmt(inc) + '</b><span class="rc-op">−</span>รอชำระ <b>' + fmt(recurringCalcUnpaid) + '</b><span class="rc-op">=</span><b>' + (after < 0 ? '-' : '') + fmt(Math.abs(after)) + ' บาท</b>' +
-                    (expectedIncomeCloud ? '' : '<br><span style="font-size:11.5px;color:#fcd34d">ยอดรอรับบันทึกไว้ในเครื่องนี้เท่านั้น (ยังไม่ได้สร้างตาราง finance_expected_income ใน Supabase)</span>') + '</div>';
+                (expectedIncomeCloud ? '' : '<div class="rc-note">ยอดรอรับบันทึกไว้ในเครื่องนี้เท่านั้น (ยังไม่ได้สร้างตาราง finance_expected_income ใน Supabase)</div>');
         }
 
         // ---------- ปุ่มจัดการรายจ่ายประจำ: ปุ่ม "จัดการ ▾" เปิดเมนู dropdown ----------
