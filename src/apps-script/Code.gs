@@ -1,8 +1,9 @@
 /**
  * รับข้อมูลสำรองจาก Worker "finance" แล้วเขียนลง Google Drive
- * ตั้งค่า: Project Settings > Script Properties เพิ่ม 2 ค่า
+ * ตั้งค่า: Project Settings > Script Properties เพิ่มค่าต่อไปนี้
  *   SECRET    = ค่าเดียวกับ BACKUP_SECRET บน Cloudflare
  *   FOLDER_ID = รหัสโฟลเดอร์ Drive (ข้อความหลัง /folders/ ในลิงก์)
+ *   SLIP_FOLDER_ID = (ไม่บังคับ) โฟลเดอร์เก็บภาพหลักฐาน ถ้าไม่ใส่จะสร้าง "ภาพหลักฐาน" ใน FOLDER_ID
  * Deploy: Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone
  */
 var TZ = 'Asia/Bangkok';
@@ -32,7 +33,9 @@ function doPost(e) {
       return reply({ ok: false, error: 'ไม่พบรายการในระบบ จึงไม่เขียนทับไฟล์สำรองเดิม' });
     }
 
-    var slips = saveSlips(childFolder(folder, 'ภาพหลักฐาน'), data.slips, started);
+    var slipFolderId = props.getProperty('SLIP_FOLDER_ID');
+    var slipFolder = slipFolderId ? DriveApp.getFolderById(slipFolderId.trim()) : childFolder(folder, 'ภาพหลักฐาน');
+    var slips = saveSlips(slipFolder, data.slips, started);
     writeAll(latest, data, slips.links);
     var month = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
     writeAll(openSpreadsheet(childFolder(folder, 'รายเดือน'), 'Backup-' + month), data, slips.links);
